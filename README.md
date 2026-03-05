@@ -1,9 +1,4 @@
 # Customer Management Dashboard (Frontend Demo)
-
-## Live Demo
-Customer Directory Page  
-https://customer-web-form-six.vercel.app/customers.html
-
 ---
 
 ## Project Overview
