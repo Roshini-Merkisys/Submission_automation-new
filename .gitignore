@@ -1,0 +1,19 @@
+# VS Code settings
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment variables
+.env
+
+# Node modules (if used later)
+node_modules/
+
+# Build files
+dist/
+build/

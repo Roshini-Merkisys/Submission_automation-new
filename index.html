@@ -5,41 +5,53 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
     <title>Customer Management & Automation</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>"/>
+    
+    <!-- REDIRECT TO CUSTOMERS PAGE - Dashboard is temporarily disabled -->
+    <script>
+        // Redirect to customers page as default view
+        window.location.href = 'customers.html';
+    </script>
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="styles.css?v=2.2"/>
     <link rel="stylesheet" href="premium-styles.css?v=2.2"/>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
     <script>
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "primary": "#2563eb",
-                        "emerald-custom": "#059669",
-                        "background-light": "#f8faff",
-                        "background-dark": "#0f172a",
+        // Wait for Tailwind to load before configuring
+        window.addEventListener('load', function() {
+            if (typeof tailwind !== 'undefined') {
+                tailwind.config = {
+                    darkMode: "class",
+                    theme: {
+                        extend: {
+                            colors: {
+                                "primary": "#2563eb",
+                                "emerald-custom": "#059669",
+                                "background-light": "#f8faff",
+                                "background-dark": "#0f172a",
+                            },
+                            fontFamily: {
+                                "sans": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
+                            },
+                            borderRadius: {
+                                "DEFAULT": "0.25rem",
+                                "lg": "0.5rem",
+                                "xl": "0.75rem",
+                                "full": "9999px"
+                            },
+                        },
                     },
-                    fontFamily: {
-                        "sans": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
-                    },
-                    borderRadius: {
-                        "DEFAULT": "0.25rem",
-                        "lg": "0.5rem",
-                        "xl": "0.75rem",
-                        "full": "9999px"
-                    },
-                },
-            },
-        }
+                }
+            }
+        });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="font-sans bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 mesh-gradient min-h-screen">
     <div class="layout-container flex h-full grow flex-col">
         <!-- Top Navigation -->
-        <header class="premium-header border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-[100]">
-            <div class="max-w-[1400px] mx-auto w-full px-6 md:px-10 py-3 flex items-center justify-between gap-4">
+        <header class="premium-header border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-[100] w-full">
+            <div class="w-full px-4 py-3 flex items-center justify-between gap-4">
                 <div class="flex items-center gap-3 text-primary">
                     <div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white shrink-0">
                         <span class="material-symbols-outlined">analytics</span>
@@ -48,7 +60,7 @@
                 </div>
                 <div class="flex flex-1 justify-end gap-6 items-center min-w-0">
                     <nav class="hidden md:flex items-center gap-6 shrink overflow-hidden">
-                        <a class="text-primary text-sm font-semibold border-b-2 border-primary pb-1 shrink-0" href="index.html">Dashboard</a>
+                        <!-- <a class="text-primary text-sm font-semibold border-b-2 border-primary pb-1 shrink-0" href="index.html">Dashboard</a> -->
                         <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="customers.html">Customers</a>
                         <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="automations.html">Automation</a>
                     </nav>
@@ -68,9 +80,28 @@
             </div>
         </header>
 
-        <main class="flex-1 px-6 md:px-10 py-8 max-w-[1400px] mx-auto w-full space-y-6">
+        <main class="flex-1 w-full py-6 space-y-6">
+            
+            <!-- ========================================
+                 DASHBOARD SECTION (TEMPORARILY DISABLED)
+                 ========================================
+                 
+                 This section contains:
+                 - System Overview Header
+                 - Stats Grid (Total Customers, Active Customers, Pending Documents, Files Uploaded)
+                 - Customer Growth Chart
+                 - Customer Status Chart
+                 - Recent Customers Table
+                 - Recent Activity Feed
+                 - Recent Automations Table
+                 
+                 All dashboard code is preserved below and can be re-enabled
+                 by removing the comment tags.
+                 ======================================== -->
+            <!--
+            
             <!-- Page Header -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2 animate-fade-in-up">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-2 animate-fade-in-up px-6 lg:px-10">
                 <div>
                     <h1 class="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">System Overview</h1>
                     <p class="text-slate-500 dark:text-slate-400 mt-1">Real-time analytics and customer management insights.</p>
@@ -79,7 +110,7 @@
             </div>
 
             <!-- Stats Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 px-6 lg:px-10">
                 <div class="stat-card animate-fade-in-up stagger-2 flex flex-col gap-1 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                     <div class="flex justify-between items-start">
                         <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Total Customers</p>
@@ -137,8 +168,9 @@
                 </div>
             </div>
 
-            <!-- Charts Section -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8 animate-fade-in-up stagger-5">
+            <!-- Charts Section - COMMENTED OUT -->
+            <!--
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8 animate-fade-in-up stagger-5 px-6 lg:px-10">
                 <div class="premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
                     <div class="flex items-center justify-between mb-6">
                         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Customer Growth</h2>
@@ -163,12 +195,13 @@
                     </div>
                 </div>
             </div>
+            -->
 
 
             <!-- Main Content Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 px-6 lg:px-10">
                 <!-- Recent Customers Table -->
-                <div id="recentCustomersTable" class="lg:col-span-2 premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in-up stagger-5">
+                <div id="recentCustomersTable" class="lg:col-span-3 premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in-up stagger-5">
                     <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Recent Customers</h2>
                         <div class="flex gap-2">
@@ -192,15 +225,16 @@
                             </tbody>
                         </table>
                     </div>
+                    <!-- View All Customers Link - COMMENTED OUT -->
+                    <!--
                     <div class="p-4 border-t border-slate-200 dark:border-slate-800 text-center bg-slate-50/30 dark:bg-slate-800/20">
                         <a href="customers.html" class="text-primary text-sm font-semibold hover:underline inline-flex items-center gap-2 transition-all hover:gap-3">
                             View All Customers
-                            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-                        </a>
-                    </div>
+                            <span class="material-symbols-outlined text-[18px]">arrow_forward
                 </div>
 
-                <!-- Recent Activity -->
+                <!-- Recent Activity - COMMENTED OUT -->
+                <!--
                 <div class="premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 animate-fade-in-up stagger-5">
                     <div class="flex items-center justify-between mb-6">
                         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Recent Activity</h2>
@@ -244,10 +278,12 @@
                         </div>
                     </div>
                 </div>
+                -->
             </div>
 
-            <!-- Recent Automations Table -->
-            <div class="premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in-up stagger-5">
+            <!-- Recent Automations Table - COMMENTED OUT -->
+            <!--
+            <div class="premium-card bg-white
                 <div class="p-4 sm:p-6 border-b border-slate-200 dark:border-slate-800">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
@@ -283,6 +319,10 @@
                     </a>
                 </div>
             </div>
+            
+            ======================================== 
+            END DASHBOARD SECTION (TEMPORARILY DISABLED)
+            ======================================== -->
 
         </main>
     </div>
@@ -358,9 +398,9 @@
                             Status
                         </label>
                         <select id="status" class="premium-input w-full px-4 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all">
-                            <option value="Active">Active</option>
+                            <option value="Approve">Approve</option>
+                            <option value="In progress">In progress</option>
                             <option value="Pending">Pending</option>
-                            <option value="Inactive">Inactive</option>
                         </select>
                     </div>
 
@@ -534,10 +574,9 @@
                 <div class="space-y-1">
                     <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Status</label>
                     <select id="editCustomerStatus" class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none">
-                        <option>Active</option>
+                        <option>Approve</option>
+                        <option>In progress</option>
                         <option>Pending</option>
-                        <option>Suspended</option>
-                        <option>Inactive</option>
                     </select>
                 </div>
 
@@ -681,9 +720,9 @@
                 <div class="space-y-1">
                     <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Status</label>
                     <select id="editRecordStatus" class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none">
-                        <option>Automated</option>
+                        <option>Approve</option>
+                        <option>In progress</option>
                         <option>Pending</option>
-                        <option>Failed</option>
                     </select>
                 </div>
 

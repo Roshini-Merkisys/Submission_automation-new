@@ -716,10 +716,9 @@ input[type="checkbox"]:indeterminate {
 /* Large screens */
 @media (min-width: 1025px) {
 
-    /* Ensure proper spacing */
+    /* Ensure proper spacing - removed max-width for full screen layout */
     .layout-container {
-        max-width: 1400px;
-        margin: 0 auto;
+        width: 100%;
     }
 }
 

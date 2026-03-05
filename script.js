@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 purchaseOrder: 'PO-1023',
                 salesOrder: 'SO-2023',
                 numDocuments: '3',
-                status: 'Active',
+                status: 'Approve',
                 files: 3,
                 timestamp: new Date().toLocaleString()
             },
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 purchaseOrder: 'PO-1025',
                 salesOrder: 'SO-2025',
                 numDocuments: '2',
-                status: 'Inactive',
+                status: 'In progress',
                 files: 2,
                 timestamp: new Date().toLocaleString()
             },
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 purchaseOrder: 'PO-1026',
                 salesOrder: 'SO-2026',
                 numDocuments: '0',
-                status: 'Inactive',
+                status: 'Pending',
                 files: 0,
                 timestamp: new Date().toLocaleString()
             },
@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 purchaseOrder: 'PO-1027',
                 salesOrder: 'SO-2027',
                 numDocuments: '4',
-                status: 'Inactive',
+                status: 'Approve',
                 files: 4,
                 timestamp: new Date().toLocaleString()
             }
@@ -264,37 +264,35 @@ document.addEventListener('DOMContentLoaded', function () {
             withLoading(submitBtn, async () => {
                 const formData = {
                     id: '#' + String(Date.now()).slice(-5),
+                    name: document.getElementById('clientName').value,
                     clientName: document.getElementById('clientName').value,
-                    purchaseOrder: document.getElementById('purchaseOrder').value,
-                    salesOrder: document.getElementById('salesOrder').value,
-                    emailAddress: document.getElementById('emailAddress').value,
-                    phoneNumber: document.getElementById('phoneNumber').value,
-                    numDocuments: document.getElementById('numDocuments').value,
-                    status: document.getElementById('status').value,
-                    markAsNew: document.getElementById('markAsNew').checked,
-                    files: document.getElementById('fileUpload').files.length,
+                    purchaseOrder: document.getElementById('purchaseOrder').value || 'PO-00000',
+                    salesOrder: document.getElementById('salesOrder').value || 'SO-00000',
+                    numDocuments: parseInt(document.getElementById('numDocuments').value) || 0,
+                    status: 'Pending', // Default status for new customers
+                    files: parseInt(document.getElementById('numDocuments').value) || 0,
                     timestamp: new Date().toLocaleString()
                 };
 
+                // Add to allCustomers array
+                allCustomers.unshift(formData);
+
                 // Store in localStorage
                 let customers = JSON.parse(localStorage.getItem('customers') || '[]');
-                customers.unshift(formData); // Add to beginning of array
+                customers.unshift(formData);
                 localStorage.setItem('customers', JSON.stringify(customers));
 
-                // Add to table immediately if possible
-                if (document.querySelector('.premium-table tbody')) {
-                    addCustomerToTable(formData);
-                }
+                // Refresh the table
+                filterCustomers();
 
                 // Close modal
                 closeCustomerModal();
 
-                // Show custom modal
-                showCustomModal({
-                    title: 'Action Completed',
-                    message: 'Customer added successfully!',
-                    type: 'success'
-                });
+                // Show success message
+                showToast('Customer added successfully!');
+
+                // Reset form
+                e.target.reset();
 
                 console.log('Customer data saved:', formData);
             });
@@ -417,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function getCustomerStatusCounts() {
     const customers = JSON.parse(localStorage.getItem('customers') || '[]');
-    const counts = { Active: 0, Pending: 0, Inactive: 0 };
+    const counts = { Approve: 0, Pending: 0, 'In progress': 0 };
 
     // Add dummy data for visual balance if empty
     if (customers.length === 0) {
@@ -425,9 +423,7 @@ function getCustomerStatusCounts() {
     }
 
     customers.forEach(c => {
-        // Normalize status - treat Suspended as Inactive
         let status = c.status;
-        if (status === 'Suspended') status = 'Inactive';
 
         if (counts[status] !== undefined) {
             counts[status]++;
@@ -435,9 +431,9 @@ function getCustomerStatusCounts() {
     });
 
     console.log('Customer Status Counts:', counts);
-    console.log('Chart Data Array:', [counts.Active, counts.Pending, counts.Inactive]);
+    console.log('Chart Data Array:', [counts.Approve, counts.Pending, counts['In progress']]);
 
-    return [counts.Active, counts.Pending, counts.Inactive];
+    return [counts.Approve, counts.Pending, counts['In progress']];
 }
 
 // Global chart instances to prevent 'Canvas in use' errors
@@ -555,10 +551,10 @@ function initCharts() {
         statusChartInstance = new Chart(statusCtx, {
             type: 'doughnut',
             data: {
-                labels: ['Active', 'Pending', 'Inactive'],
+                labels: ['Approve', 'Pending', 'In progress'],
                 datasets: [{
                     data: statusData,
-                    backgroundColor: [emeraldColor, amberColor, redColor],
+                    backgroundColor: [emeraldColor, amberColor, '#3b82f6'],
                     hoverOffset: 15,
                     borderWidth: 0,
                     borderRadius: 5,
@@ -614,7 +610,7 @@ let filteredCustomers = [];
 // Realistic Names and Companies for Dummy Data
 const dummyNames = ["James Smith", "Michael Johnson", "Robert Williams", "Maria Garcia", "David Miller", "Linda Davis", "Richard Rodriguez", "Susan Martinez", "Joseph Hernandez", "Karen Moore", "Christopher Taylor", "Nancy Anderson", "Thomas Thomas", "Betty Jackson", "Daniel White", "Margaret Harris", "Matthew Martin", "Sandra Thompson", "Anthony Garcia", "Ashley Martinez", "Mark Robinson", "Dorothy Clark", "Paul Rodriguez", "Kimberly Lewis", "Steven Lee", "Emily Walker", "Andrew Hall", "Donna Allen", "Kenneth Young", "Michelle Hernandez"];
 const dummyCompanies = ["Acme Corp", "Globex Corporation", "Soylent Corp", "Initech", "Umbrella Corp", "Stark Industries", "Wayne Enterprises", "Hooli", "Pied Piper", "Massive Dynamic", "Vandelay Industries", "Cyberdyne Systems", "Aperture Science", "Bluth Company", "E Corp"];
-const dummyStatuses = ["Active", "Pending", "Inactive", "Suspended"];
+const dummyStatuses = ["Approve", "In progress", "Pending"];
 const dummyTags = ["Enterprise", "Mid-Market", "High Value", "Strategic"];
 
 // Generate Dummy Data
@@ -629,6 +625,7 @@ function generateDummyData() {
             email: name.toLowerCase().replace(" ", ".") + "@example.com",
             phone: `+1 (${Math.floor(Math.random() * 900) + 100}) 555-${Math.floor(Math.random() * 9000) + 1000}`,
             purchaseOrder: `PO-10${20 + i}`,
+            salesOrder: `SO-20${24 + i}`,
             docs: i % 3 === 0 ? ["PDF", "XLS", "DOC"] : i % 2 === 0 ? ["PDF"] : ["XLS"],
             createdDate: new Date(Date.now() - Math.floor(Math.random() * 10000000000)).toLocaleDateString(),
             status: status
@@ -638,14 +635,12 @@ function generateDummyData() {
     // Generate 50 Automations
     for (let i = 1; i <= 50; i++) {
         const name = dummyNames[Math.floor(Math.random() * dummyNames.length)];
-        const autoTags = ["High Value", "Enterprise", "Mid-Market"];
         const autoStatuses = ["Automated", "Pending", "Failed"];
         allAutomations.push({
             excelId: `EXL-${1000 + i}`,
             name: name,
-            email: name.toLowerCase().replace(" ", ".") + "@corp.com",
-            phone: `+1 (${Math.floor(Math.random() * 900) + 100}) 555-${Math.floor(Math.random() * 9000) + 1000}`,
-            targetCustomer: autoTags[Math.floor(Math.random() * autoTags.length)],
+            purchaseOrder: `PO-30${40 + i}`,
+            salesOrder: `SO-40${50 + i}`,
             status: autoStatuses[Math.floor(Math.random() * autoStatuses.length)]
         });
     }
@@ -748,17 +743,15 @@ async function renderCustomerTable(page) {
     }
 
     paginatedItems.forEach(customer => {
-        const initials = (customer.name || 'CU').split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-
         // Polished status logic
         let statusClass = 'bg-slate-100 text-slate-600';
         let statusDot = 'bg-slate-400';
 
         switch (customer.status) {
-            case 'Active': statusClass = 'badge-active'; statusDot = 'bg-emerald-500'; break;
+            case 'Approve': statusClass = 'badge-active'; statusDot = 'bg-emerald-500'; break;
             case 'Pending': statusClass = 'badge-pending'; statusDot = 'bg-amber-500'; break;
-            case 'Inactive': statusClass = 'badge-inactive'; statusDot = 'bg-red-500'; break;
-            case 'Suspended': statusClass = 'bg-slate-100 text-slate-600 border-slate-200'; statusDot = 'bg-slate-400'; break;
+            case 'In progress': statusClass = 'badge-inactive'; statusDot = 'bg-blue-500'; break;
+            default: statusClass = 'badge-pending'; statusDot = 'bg-amber-500'; break;
         }
 
         const row = document.createElement('tr');
@@ -769,17 +762,10 @@ async function renderCustomerTable(page) {
 
         row.innerHTML = `
             <td class="px-6 py-4">
-                <div class="flex items-center gap-3">
-                    <div class="size-8 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary text-xs transition-transform group-hover:scale-110">${initials}</div>
-                    <span class="text-sm font-semibold text-slate-900 dark:text-white">${customer.name || '-'}</span>
-                </div>
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">${customer.name || '-'}</span>
             </td>
             <td class="px-6 py-4 text-sm text-slate-500 font-medium">${customer.purchaseOrder || customer.purchaseOrder || 'PO-00000'}</td>
-            <td class="px-6 py-4">
-                <div class="flex gap-1 flex-wrap">
-                    ${(customer.docs || []).map(doc => `<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 border border-slate-200">${doc}</span>`).join('') || '-'}
-                </div>
-            </td>
+            <td class="px-6 py-4 text-sm text-slate-500 font-medium">${customer.salesOrder || 'SO-00000'}</td>
             <td class="px-6 py-4">
                 <span class="${statusClass} px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center shadow-sm">
                     <span class="size-1.5 rounded-full ${statusDot} mr-1.5 animate-pulse"></span> ${customer.status || 'Unknown'}
@@ -866,9 +852,6 @@ function handleMoreActions(event, id, type = 'customer') {
 
     // Define menu items based on type
     const actions = isAutomation ? [
-        { label: 'View Details', icon: 'visibility', action: 'view' },
-        { label: 'Edit Record', icon: 'edit_note', action: 'edit' },
-        { label: 'Archive', icon: 'archive', action: 'archive' },
         { label: 'Delete', icon: 'delete', action: 'delete', class: 'text-red-500' }
     ] : [
         { label: 'Upload Document', icon: 'upload_file', action: 'upload' },
@@ -1118,15 +1101,10 @@ function renderAutomationTable() {
     const pageData = filteredAutomations.slice(start, end);
 
     if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-12 text-center text-slate-500">No records found matching your criteria</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-12 text-center text-slate-500">No records found matching your criteria</td></tr>`;
     }
 
     pageData.forEach(item => {
-        let tagClass = 'bg-blue-50 text-blue-600 border-blue-200';
-        if (item.targetCustomer === 'Strategic') tagClass = 'bg-purple-50 text-purple-600 border-purple-200';
-        if (item.targetCustomer === 'High Value') tagClass = 'bg-emerald-50 text-emerald-600 border-emerald-200';
-        if (item.targetCustomer === 'Mid-Market') tagClass = 'bg-amber-50 text-amber-600 border-amber-200';
-
         let statusClass = 'bg-slate-100 text-slate-600';
         if (item.status === 'Automated') statusClass = 'badge-active text-emerald-600';
         if (item.status === 'Pending') statusClass = 'badge-pending text-amber-600';
@@ -1140,13 +1118,8 @@ function renderAutomationTable() {
             </td>
             <td class="px-6 py-4 text-sm text-slate-500 font-medium">${item.excelId}</td>
             <td class="px-6 py-4 text-sm font-bold text-slate-900 dark:text-white">${item.name}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${item.email}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${item.phone}</td>
-            <td class="px-6 py-4">
-                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold border ${tagClass} uppercase tracking-wider">
-                    ${item.targetCustomer}
-                </span>
-            </td>
+            <td class="px-6 py-4 text-sm text-slate-500">${item.purchaseOrder || 'PO-00000'}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${item.salesOrder || 'SO-00000'}</td>
             <td class="px-6 py-4">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass} uppercase tracking-wider">
                     ${item.status}
