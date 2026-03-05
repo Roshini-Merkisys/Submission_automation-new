@@ -619,6 +619,7 @@ function generateDummyData() {
     for (let i = 1; i <= 50; i++) {
         const name = dummyNames[Math.floor(Math.random() * dummyNames.length)] + " " + String(i);
         const status = dummyStatuses[Math.floor(Math.random() * dummyStatuses.length)];
+        const numDocs = Math.floor(Math.random() * 10) + 1; // Random number between 1 and 10
         allCustomers.push({
             id: `#C-10${50 + i}`,
             name: name,
@@ -626,21 +627,31 @@ function generateDummyData() {
             phone: `+1 (${Math.floor(Math.random() * 900) + 100}) 555-${Math.floor(Math.random() * 9000) + 1000}`,
             purchaseOrder: `PO-10${20 + i}`,
             salesOrder: `SO-20${24 + i}`,
+            numDocuments: numDocs,
+            files: numDocs,
             docs: i % 3 === 0 ? ["PDF", "XLS", "DOC"] : i % 2 === 0 ? ["PDF"] : ["XLS"],
             createdDate: new Date(Date.now() - Math.floor(Math.random() * 10000000000)).toLocaleDateString(),
             status: status
         });
     }
 
-    // Generate 50 Automations
+    // Generate 50 Automations with new fields
+    const documentTitles = ["Technical Specification", "User Manual", "Installation Guide", "Product Datasheet", "Safety Instructions", "Maintenance Guide", "Quick Start Guide", "API Documentation", "Design Blueprint", "Quality Report"];
+    const revisions = ["Revision 0", "Revision 1", "Revision 2", "Revision 3", "Revision A", "Revision B"];
+    const autoStatuses = ["Automated", "Pending", "Failed"];
+
     for (let i = 1; i <= 50; i++) {
         const name = dummyNames[Math.floor(Math.random() * dummyNames.length)];
-        const autoStatuses = ["Automated", "Pending", "Failed"];
+        // Generate alphanumeric customer document (e.g., CD-A1B2C3)
+        const customerDoc = `CD-${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}`;
+
         allAutomations.push({
             excelId: `EXL-${1000 + i}`,
             name: name,
-            purchaseOrder: `PO-30${40 + i}`,
-            salesOrder: `SO-40${50 + i}`,
+            customerDocument: customerDoc,
+            clientDocument: 'WPC', // Constant value
+            documentTitle: documentTitles[Math.floor(Math.random() * documentTitles.length)],
+            revision: revisions[Math.floor(Math.random() * revisions.length)],
             status: autoStatuses[Math.floor(Math.random() * autoStatuses.length)]
         });
     }
@@ -728,7 +739,7 @@ async function renderCustomerTable(page) {
     if (paginatedItems.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="5" class="px-6 py-12">
+                <td colspan="6" class="px-4 py-8">
                     <div class="empty-state-container">
                         <span class="material-symbols-outlined empty-state-icon">person_off</span>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">No customers found</h3>
@@ -755,24 +766,30 @@ async function renderCustomerTable(page) {
         }
 
         const row = document.createElement('tr');
-        row.className = 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-all group cursor-pointer';
+        row.className = 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-all group cursor-pointer border-b border-slate-100 dark:border-slate-800';
         row.onclick = (e) => {
             if (!e.target.closest('button')) openQuickView(customer.id);
         };
 
         row.innerHTML = `
-            <td class="px-6 py-4">
-                <span class="text-sm font-semibold text-slate-900 dark:text-white">${customer.name || '-'}</span>
+            <td class="px-4 py-3">
+                <span class="text-sm font-semibold text-slate-900 dark:text-white">${customer.name || customer.clientName || '-'}</span>
             </td>
-            <td class="px-6 py-4 text-sm text-slate-500 font-medium">${customer.purchaseOrder || customer.purchaseOrder || 'PO-00000'}</td>
-            <td class="px-6 py-4 text-sm text-slate-500 font-medium">${customer.salesOrder || 'SO-00000'}</td>
-            <td class="px-6 py-4">
+            <td class="px-4 py-3 text-sm text-slate-500 font-medium">${customer.purchaseOrder || 'PO-00000'}</td>
+            <td class="px-4 py-3 text-sm text-slate-500 font-medium">${customer.salesOrder || 'SO-00000'}</td>
+            <td class="px-4 py-3">
+                <div class="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-slate-400" style="font-size: 18px;">description</span>
+                    <span class="font-medium">${parseInt(customer.numDocuments) || parseInt(customer.files) || 0}</span>
+                </div>
+            </td>
+            <td class="px-4 py-3">
                 <span class="${statusClass} px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center shadow-sm">
                     <span class="size-1.5 rounded-full ${statusDot} mr-1.5 animate-pulse"></span> ${customer.status || 'Unknown'}
                 </span>
             </td>
-            <td class="px-6 py-4 text-right">
-                <button onclick="handleMoreActions(event, '${customer.id}', 'customer')" class="p-2 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/10 transition-all active:scale-90">
+            <td class="px-4 py-3 text-right">
+                <button onclick="handleMoreActions(event, '${customer.id}', 'customer')" class="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/10 transition-all active:scale-90">
                     <span class="material-symbols-outlined text-[20px]">more_horiz</span>
                 </button>
             </td>
@@ -987,7 +1004,7 @@ function setAutomationFilter(status) {
 function updateAutomationFilters() {
     filteredAutomations = allAutomations.filter(item => {
         const matchesStatus = currentAutomationFilter === 'All' || item.status === currentAutomationFilter;
-        const searchStr = `${item.excelId} ${item.name} ${item.email}`.toLowerCase();
+        const searchStr = `${item.excelId} ${item.name} ${item.customerDocument} ${item.clientDocument} ${item.documentTitle} ${item.revision}`.toLowerCase();
         const matchesSearch = searchStr.includes(automationSearchQuery.toLowerCase());
         return matchesStatus && matchesSearch;
     });
@@ -1101,7 +1118,7 @@ function renderAutomationTable() {
     const pageData = filteredAutomations.slice(start, end);
 
     if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-12 text-center text-slate-500">No records found matching your criteria</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-12 text-center text-slate-500">No records found matching your criteria</td></tr>`;
     }
 
     pageData.forEach(item => {
@@ -1118,8 +1135,14 @@ function renderAutomationTable() {
             </td>
             <td class="px-6 py-4 text-sm text-slate-500 font-medium">${item.excelId}</td>
             <td class="px-6 py-4 text-sm font-bold text-slate-900 dark:text-white">${item.name}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${item.purchaseOrder || 'PO-00000'}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${item.salesOrder || 'SO-00000'}</td>
+            <td class="px-6 py-4 text-sm text-slate-500 font-mono">${item.customerDocument || '-'}</td>
+            <td class="px-6 py-4 text-sm">
+                <span class="px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-md font-semibold text-xs">${item.clientDocument || 'WPC'}</span>
+            </td>
+            <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-300">${item.documentTitle || '-'}</td>
+            <td class="px-6 py-4 text-sm">
+                <span class="px-2 py-1 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 rounded-md font-medium text-xs">${item.revision || '-'}</span>
+            </td>
             <td class="px-6 py-4">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass} uppercase tracking-wider">
                     ${item.status}

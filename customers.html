@@ -94,6 +94,9 @@
                             </button>
                         </div>
                     </div>
+                    <button onclick="window.location.href='add-customer.html'" class="flex items-center justify-center rounded-xl px-6 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium btn-premium-outline transition-all hover:scale-105 active:scale-95">
+                        <span class="material-symbols-outlined mr-2 text-[20px]">person_add</span> Add New Customer
+                    </button>
                     <button onclick="openCustomerModal()" class="flex items-center justify-center rounded-xl px-6 py-2.5 text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 btn-premium-primary btn-glow-primary">
                         <span class="material-symbols-outlined mr-2 text-[20px]">add</span> Add Customer
                     </button>
@@ -124,11 +127,12 @@
                     <table class="premium-table w-full text-left">
                         <thead>
                             <tr class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
-                                <th class="px-6 py-4">Customer Name</th>
-                                <th class="px-6 py-4">PO Number</th>
-                                <th class="px-6 py-4">SO Number</th>
-                                <th class="px-6 py-4">Status</th>
-                                <th class="px-6 py-4 text-right">Actions</th>
+                                <th class="px-4 py-3 text-left">Customer Name</th>
+                                <th class="px-4 py-3 text-left">PO Number</th>
+                                <th class="px-4 py-3 text-left">SO Number</th>
+                                <th class="px-4 py-3 text-left">No. of Documents</th>
+                                <th class="px-4 py-3 text-left">Status</th>
+                                <th class="px-4 py-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="customerTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
