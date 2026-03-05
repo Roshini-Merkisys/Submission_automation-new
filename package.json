@@ -1,0 +1,18 @@
+{
+    "name": "customer-portal",
+    "version": "1.0.0",
+    "description": "Customer Management and Automation Portal",
+    "main": "index.html",
+    "scripts": {
+        "dev": "python -m http.server 8000",
+        "test": "echo \"No tests specified\"",
+        "deploy": "vercel --prod"
+    },
+    "keywords": [
+        "customer-management",
+        "automation",
+        "portal"
+    ],
+    "author": "",
+    "license": "MIT"
+}
