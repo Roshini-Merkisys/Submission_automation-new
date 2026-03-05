@@ -488,23 +488,21 @@
                             </div>
 
                             <!-- Client Name (Read-only) -->
-                            <div class="floating-label-group">
-                                <span class="material-symbols-outlined input-icon">business</span>
+                            <div class="mb-3">
+                                <label class="form-label" style="font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Client Name</label>
                                 <input 
                                     type="text" 
-                                    class="form-control readonly-field" 
+                                    class="form-control bg-light" 
                                     id="clientName" 
                                     name="clientName"
-                                    placeholder=" "
+                                    value="GlobalTech Solutions" 
                                     readonly
+                                    style="cursor: not-allowed; height: 56px; padding: 0.75rem 1rem; border-radius: 10px; border: 1.5px solid var(--border-color); font-size: 1rem;"
                                 >
-                                <label for="clientName">
-                                    Client Name
-                                </label>
-                                <div class="helper-text">
-                                    <span class="material-symbols-outlined">lock</span>
+                                <small class="text-muted" style="display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.8125rem;">
+                                    <span class="material-symbols-outlined" style="font-size: 16px;">lock</span>
                                     This field is auto-filled and cannot be edited
-                                </div>
+                                </small>
                             </div>
 
                             <!-- Section Divider -->
@@ -584,11 +582,6 @@
     
     <!-- Custom JavaScript -->
     <script>
-        // Auto-fill Client Name on page load
-        window.onload = function() {
-            document.getElementById('clientName').value = 'GlobalTech Solutions';
-        };
-
         // Form validation and submission
         const form = document.getElementById('addCustomerForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -695,7 +688,7 @@
                 // Reset form
                 form.reset();
                 
-                // Re-fill client name after reset
+                // Re-fill client name after reset (since it's readonly)
                 document.getElementById('clientName').value = 'GlobalTech Solutions';
                 
                 // Remove all validation classes
