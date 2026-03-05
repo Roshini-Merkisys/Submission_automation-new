@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Automation Dashboard - Customer Management</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css?v=2.0"/>
+    <link rel="stylesheet" href="premium-styles.css?v=2.0"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2563eb",
+                        "emerald-custom": "#059669",
+                        "background-light": "#f8faff",
+                        "background-dark": "#0f172a",
+                    },
+                    fontFamily: {
+                        "sans": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
+                    },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="font-sans bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 mesh-gradient min-h-screen">
+    <div class="layout-container flex h-full grow flex-col">
+        <!-- Top Navigation -->
+        <header class="premium-header border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-[100]">
+            <div class="max-w-[1400px] mx-auto w-full px-6 md:px-10 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-8 shrink-0">
+                    <div class="flex items-center gap-3 text-primary">
+                        <div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white shrink-0">
+                            <span class="material-symbols-outlined">analytics</span>
+                        </div>
+                        <h2 class="text-slate-900 dark:text-white text-xl font-semibold leading-tight tracking-tight hidden sm:block">Customer Portal</h2>
+                    </div>
+                </div>
+                <div class="flex flex-1 justify-end gap-6 items-center min-w-0">
+                    <nav class="hidden md:flex items-center gap-6 shrink overflow-hidden">
+                        <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="index.html">Dashboard</a>
+                        <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="customers.html">Customers</a>
+                        <a class="text-primary text-sm font-semibold border-b-2 border-primary pb-1 shrink-0" href="automations.html">Automation</a>
+                    </nav>
+                    <div class="flex items-center gap-3 border-l border-slate-200 dark:border-slate-700 pl-4 ml-2">
+                        <div data-user-avatar class="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-9 border-2 border-primary/20 shrink-0" style='background-image: url("https://ui-avatars.com/api/?name=Admin+User&background=2563eb&color=fff");'></div>
+                        <button onclick="handleLogout()" title="Logout" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all text-sm font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 px-6 md:px-10 py-8 max-w-[1400px] mx-auto w-full space-y-6">
+            <!-- Page Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 animate-fade-in-up">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Data Automation</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">Review and validate your bulk records before processing.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="handleAutomate()" class="flex items-center justify-center rounded-xl px-6 py-2.5 text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 btn-premium-emerald btn-glow-emerald">
+                        <span class="material-symbols-outlined mr-2 text-[20px]">bolt</span> Automate
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="stat-card animate-fade-in-up stagger-1 flex flex-col gap-1 p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider">Total Rows</p>
+                        <span class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-xl text-primary material-symbols-outlined text-[20px]">table_rows</span>
+                    </div>
+                    <p class="text-slate-900 dark:text-white tracking-tight text-3xl font-bold leading-tight mt-1 counter" id="stat-total">1,240</p>
+                    <p class="text-xs text-slate-400 mt-1">Found in active sheet</p>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-2 flex flex-col gap-1 p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider">Validated</p>
+                        <span class="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl text-emerald-custom material-symbols-outlined text-[20px]">verified</span>
+                    </div>
+                    <p class="text-slate-900 dark:text-white tracking-tight text-3xl font-bold leading-tight mt-1 counter" id="stat-validated">856</p>
+                    <p class="text-xs text-slate-400 mt-1">Ready for import</p>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-3 flex flex-col gap-1 p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider">Pending</p>
+                        <span class="p-2 bg-amber-100 dark:bg-amber-900/30 rounded-xl text-amber-600 material-symbols-outlined text-[20px]">hourglass_empty</span>
+                    </div>
+                    <p class="text-slate-900 dark:text-white tracking-tight text-3xl font-bold leading-tight mt-1 counter" id="stat-pending">384</p>
+                    <p class="text-xs text-slate-400 mt-1">Awaiting manual check</p>
+                </div>
+
+                <div class="stat-card animate-fade-in-up stagger-4 flex flex-col gap-1 p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-start">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium uppercase tracking-wider">Auto-Tagged</p>
+                        <span class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-xl text-purple-600 material-symbols-outlined text-[20px]">label_important</span>
+                    </div>
+                    <p class="text-slate-900 dark:text-white tracking-tight text-3xl font-bold leading-tight mt-1 counter" id="stat-tagged">1,102</p>
+                    <p class="text-xs text-slate-400 mt-1">Auto Identified</p>
+                </div>
+            </div>
+
+            <!-- Automation DataTable -->
+            <div class="premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg rounded-[14px] animate-fade-in-up stagger-5">
+                <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Excel Records List</h2>
+                    <div class="flex flex-wrap items-center gap-4">
+                        <!-- Table Search -->
+                        <div class="relative group">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 group-focus-within:text-primary transition-colors">
+                                <span class="material-symbols-outlined text-[18px]">search</span>
+                            </div>
+                            <input type="text" id="automationSearch" oninput="handleAutomationSearch()" placeholder="Search records..." class="premium-input pl-9 pr-4 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm focus:ring-2 focus:ring-primary outline-none transition-all w-full md:w-64" />
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Status:</label>
+                            <select id="automationStatusFilter" onchange="setAutomationFilter(this.value)" class="premium-input px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold focus:ring-2 focus:ring-primary outline-none transition-all cursor-pointer premium-select">
+                                <option value="All">All Status</option>
+                                <option value="Automated">Automated</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Failed">Failed</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="premium-table w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-[10px] uppercase tracking-wider font-bold">
+                                <th class="px-6 py-4 w-10">
+                                    <input type="checkbox" id="selectAllCheckbox" class="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary focus:ring-2 cursor-pointer" onchange="toggleSelectAll()"/>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer hover:text-primary transition-colors" onclick="sortAutomation('excelId')">
+                                    <div class="flex items-center gap-1">Excel ID <span class="material-symbols-outlined text-sm">unfold_more</span></div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer hover:text-primary transition-colors" onclick="sortAutomation('name')">
+                                    <div class="flex items-center gap-1">Name <span class="material-symbols-outlined text-sm">unfold_more</span></div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer hover:text-primary transition-colors" onclick="sortAutomation('email')">
+                                    <div class="flex items-center gap-1">Email <span class="material-symbols-outlined text-sm">unfold_more</span></div>
+                                </th>
+                                <th class="px-6 py-4">Phone</th>
+                                <th class="px-6 py-4 cursor-pointer hover:text-primary transition-colors" onclick="sortAutomation('targetCustomer')">
+                                    <div class="flex items-center gap-1">Target Customer <span class="material-symbols-outlined text-sm">unfold_more</span></div>
+                                </th>
+                                <th class="px-6 py-4 cursor-pointer hover:text-primary transition-colors" onclick="sortAutomation('status')">
+                                    <div class="flex items-center gap-1">Status <span class="material-symbols-outlined text-sm">unfold_more</span></div>
+                                </th>
+                                <th class="px-6 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="automationTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Dynamic rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/30">
+                    <div id="automationPagination" class="flex items-center justify-between px-4">
+                        <span class="text-xs text-slate-500 font-medium" id="automationPaginationInfo">Showing 1-15 of 50 records</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="prevAutomationPage()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary disabled:opacity-30 disabled:pointer-events-none transition-all">
+                                <span class="material-symbols-outlined">chevron_left</span>
+                            </button>
+                            <div id="automationPageNumbers" class="flex gap-1">
+                                <!-- Page numbers go here -->
+                            </div>
+                            <button onclick="nextAutomationPage()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary disabled:opacity-30 disabled:pointer-events-none transition-all">
+                                <span class="material-symbols-outlined">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="premium-toast hidden fixed bottom-6 right-6 bg-emerald-500 text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 z-50">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span id="toastMessage">Automation started successfully!</span>
+    </div>
+
+    <!-- Run Automation Modal -->
+    <div id="automationModal" class="premium-modal hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white dark:bg-slate-900 shadow-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden animate-slide-up">
+            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Run Automation</h3>
+                    <p class="text-sm text-slate-500 mt-1">Configure automation settings</p>
+                </div>
+                <button onclick="closeAutomationModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            
+            <div class="p-6">
+                <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Revision</label>
+                <select id="automationRevision" class="premium-input w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all cursor-pointer">
+                    <option value="0">Revision 0</option>
+                    <option value="1">Revision 1</option>
+                    <option value="2">Revision 2</option>
+                    <option value="others">Others</option>
+                </select>
+            </div>
+
+            <div class="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 flex justify-end gap-3">
+                <button onclick="closeAutomationModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-white dark:hover:bg-slate-800 transition-all">Cancel</button>
+                <button onclick="confirmAutomation()" class="px-8 py-2.5 rounded-xl bg-primary text-white font-bold transition-all shadow-lg shadow-primary/20 hover:scale-105 active:scale-95">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Automation Modal -->
+    <div id="editRecordModal" class="premium-modal hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white dark:bg-slate-900 shadow-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden animate-slide-up">
+            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Edit Record</h3>
+                    <p class="text-sm text-slate-500 mt-1">Update automation record details</p>
+                </div>
+                <button onclick="closeEditRecordModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            
+            <form onsubmit="saveRecordEdit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editRecordId" />
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Name</label>
+                        <input type="text" id="editRecordName" required class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Email</label>
+                        <input type="email" id="editRecordEmail" required class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Phone</label>
+                        <input type="text" id="editRecordPhone" required class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Target</label>
+                        <select id="editRecordTarget" class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none">
+                            <option>Enterprise</option>
+                            <option>Mid-Market</option>
+                            <option>High Value</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-400 uppercase tracking-widest">Status</label>
+                    <select id="editRecordStatus" class="premium-input w-full px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-primary outline-none">
+                        <option>Automated</option>
+                        <option>Pending</option>
+                        <option>Failed</option>
+                    </select>
+                </div>
+
+                <div class="pt-6 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+                    <button type="button" onclick="closeEditRecordModal()" class="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-white dark:hover:bg-slate-800 transition-all">Cancel</button>
+                    <button type="submit" class="px-8 py-2.5 rounded-xl bg-primary text-white font-bold transition-all shadow-lg shadow-primary/20 hover:scale-105 active:scale-95">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js?v=2.5"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof initAutomationPage === 'function') {
+                initAutomationPage();
+            }
+        });
+
+        function handleLogout() {
+            showCustomModal({
+                title: 'Confirm Logout',
+                message: 'Are you sure you want to log out of the Customer Portal?',
+                type: 'confirm',
+                confirmText: 'Logout',
+                cancelText: 'Cancel',
+                onConfirm: () => { 
+                    clearUserSession();
+                    window.location.href = 'login.html'; 
+                }
+            });
+        }
+    </script>
+</body>
+</html>
