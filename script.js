@@ -596,6 +596,7 @@ let allCustomers = [];
 let allAutomations = [];
 let filteredAutomations = [];
 let currentAutomationFilter = 'All';
+let currentAutomationClientFilter = 'All';
 let automationSearchQuery = '';
 let automationPage = 1;
 let automationPageSize = 10;
@@ -606,6 +607,13 @@ let currentPage = 1;
 let currentStatusFilter = 'All';
 let currentSearchQuery = '';
 let filteredCustomers = [];
+
+// Client Directory Variables
+let allClients = [];
+let filteredClients = [];
+let currentClientPage = 1;
+let currentClientSearchQuery = '';
+const clientsPerPage = 10;
 
 // Realistic Names and Companies for Dummy Data
 const dummyNames = ["James Smith", "Michael Johnson", "Robert Williams", "Maria Garcia", "David Miller", "Linda Davis", "Richard Rodriguez", "Susan Martinez", "Joseph Hernandez", "Karen Moore", "Christopher Taylor", "Nancy Anderson", "Thomas Thomas", "Betty Jackson", "Daniel White", "Margaret Harris", "Matthew Martin", "Sandra Thompson", "Anthony Garcia", "Ashley Martinez", "Mark Robinson", "Dorothy Clark", "Paul Rodriguez", "Kimberly Lewis", "Steven Lee", "Emily Walker", "Andrew Hall", "Donna Allen", "Kenneth Young", "Michelle Hernandez"];
@@ -991,9 +999,34 @@ function handleDeleteRow(id) {
 function initAutomationPage() {
     console.log("Initializing Automation Page...");
     if (allAutomations.length === 0) generateDummyData();
+    populateClientFilter();
     updateAutomationFilters();
     updateAutomationStats();
     initActionDropdown(); // Ensure dropdown is initialized for automation table
+}
+
+function populateClientFilter() {
+    const clientFilter = document.getElementById('automationClientFilter');
+    if (!clientFilter) return;
+
+    // Get unique client names from allAutomations
+    const uniqueClients = [...new Set(allAutomations.map(item => item.name))].sort();
+
+    // Clear existing options except "All Clients"
+    clientFilter.innerHTML = '<option value="All">All Clients</option>';
+
+    // Add unique client names as options
+    uniqueClients.forEach(clientName => {
+        const option = document.createElement('option');
+        option.value = clientName;
+        option.textContent = clientName;
+        clientFilter.appendChild(option);
+    });
+}
+
+function setAutomationClientFilter(clientName) {
+    currentAutomationClientFilter = clientName;
+    updateAutomationFilters();
 }
 
 function setAutomationFilter(status) {
@@ -1004,9 +1037,10 @@ function setAutomationFilter(status) {
 function updateAutomationFilters() {
     filteredAutomations = allAutomations.filter(item => {
         const matchesStatus = currentAutomationFilter === 'All' || item.status === currentAutomationFilter;
+        const matchesClient = currentAutomationClientFilter === 'All' || item.name === currentAutomationClientFilter;
         const searchStr = `${item.excelId} ${item.name} ${item.customerDocument} ${item.clientDocument} ${item.documentTitle} ${item.revision}`.toLowerCase();
         const matchesSearch = searchStr.includes(automationSearchQuery.toLowerCase());
-        return matchesStatus && matchesSearch;
+        return matchesStatus && matchesClient && matchesSearch;
     });
 
     // Sorting
@@ -2183,4 +2217,242 @@ function showCustomModal(options) {
             if (onCancel) onCancel();
         }
     };
+}
+
+
+// ============================================
+// CLIENT DIRECTORY FUNCTIONS
+// ============================================
+
+// Generate Client Dummy Data
+function generateClientData() {
+    const clientNames = [
+        "John Anderson", "Sarah Mitchell", "David Chen", "Emma Thompson",
+        "Michael O'Brien", "Sophie Laurent", "James Wilson", "Maria Rodriguez",
+        "Robert Taylor", "Yuki Tanaka"
+    ];
+
+    const addresses = [
+        "742 Evergreen Terrace, Springfield, IL 62704, USA",
+        "221B Baker Street, London NW1 6XE, United Kingdom",
+        "12 George St, Sydney NSW 2000, Australia",
+        "45 Rue de Rivoli, 75001 Paris, France",
+        "1600 Pennsylvania Avenue, Washington DC 20500, USA",
+        "10 Downing Street, London SW1A 2AA, United Kingdom",
+        "350 Fifth Avenue, New York, NY 10118, USA",
+        "Shibuya Crossing, Tokyo 150-0002, Japan",
+        "Unter den Linden 77, 10117 Berlin, Germany",
+        "88 Harbour Street, Toronto ON M5J 2L3, Canada"
+    ];
+
+    const phoneFormats = [
+        "+1 212-555-0123",
+        "+44 20 7946 0958",
+        "+61 2 9374 4000",
+        "+33 1 42 60 30 30",
+        "+1 202-555-0147",
+        "+44 20 7925 0918",
+        "+1 646-555-0199",
+        "+81 3-3477-0111",
+        "+49 30 2270 2270",
+        "+1 416-555-0182"
+    ];
+
+    const emailDomains = ["example.com", "business.co.uk", "company.com.au", "enterprise.fr", "global.com"];
+
+    for (let i = 0; i < 10; i++) {
+        const name = clientNames[i];
+        const emailName = name.toLowerCase().replace(" ", ".").replace("'", "");
+        allClients.push({
+            id: `CL-${1001 + i}`,
+            name: name,
+            phone: phoneFormats[i],
+            email: `${emailName}@${emailDomains[i % emailDomains.length]}`,
+            address: addresses[i]
+        });
+    }
+}
+
+// Initialize Clients Page
+function initClientsPage() {
+    console.log("Initializing Clients Page...");
+    if (allClients.length === 0) generateClientData();
+    filterClients();
+}
+
+// Filter Clients
+function filterClients() {
+    const searchInput = document.getElementById('clientSearchMain');
+    if (searchInput) {
+        currentClientSearchQuery = searchInput.value.toLowerCase();
+    }
+
+    filteredClients = allClients.filter(client => {
+        const searchStr = `${client.name} ${client.email} ${client.phone} ${client.address}`.toLowerCase();
+        return searchStr.includes(currentClientSearchQuery);
+    });
+
+    renderClientTable(1);
+}
+
+// Render Client Table
+function renderClientTable(page) {
+    const tbody = document.getElementById('clientTableBody');
+    if (!tbody) return;
+
+    currentClientPage = page;
+    const start = (page - 1) * clientsPerPage;
+    const end = start + clientsPerPage;
+    const paginatedItems = filteredClients.slice(start, end);
+
+    tbody.innerHTML = '';
+
+    if (paginatedItems.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="px-4 py-8">
+                    <div class="empty-state-container">
+                        <span class="material-symbols-outlined empty-state-icon">person_off</span>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">No clients found</h3>
+                        <p class="text-sm text-slate-500 max-w-xs mx-auto">Try adjusting your search or add a new client to the directory.</p>
+                        <button onclick="openAddClientModal()" class="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-sm font-bold">Add New Client</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    paginatedItems.forEach(client => {
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors border-b border-slate-100 dark:border-slate-800';
+        row.innerHTML = `
+            <td class="px-4 py-3">
+                <div class="flex items-center gap-3">
+                    <div class="size-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                        ${client.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-slate-900 dark:text-white text-sm">${client.name}</div>
+                        <div class="text-xs text-slate-500">${client.id}</div>
+                    </div>
+                </div>
+            </td>
+            <td class="px-4 py-3">
+                <div class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">phone</span>
+                    ${client.phone}
+                </div>
+            </td>
+            <td class="px-4 py-3">
+                <div class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">email</span>
+                    ${client.email}
+                </div>
+            </td>
+            <td class="px-4 py-3">
+                <div class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">location_on</span>
+                    <span class="line-clamp-1">${client.address}</span>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    updateClientPagination();
+}
+
+// Update Client Pagination
+function updateClientPagination() {
+    const totalPages = Math.ceil(filteredClients.length / clientsPerPage);
+    const start = (currentClientPage - 1) * clientsPerPage + 1;
+    const end = Math.min(currentClientPage * clientsPerPage, filteredClients.length);
+
+    const paginationInfo = document.getElementById('clientPaginationInfo');
+    if (paginationInfo) {
+        paginationInfo.innerHTML = `
+            Showing <span class="font-medium text-slate-900 dark:text-white">${start}</span> to 
+            <span class="font-medium text-slate-900 dark:text-white">${end}</span> of 
+            <span class="font-medium text-slate-900 dark:text-white">${filteredClients.length}</span> clients
+        `;
+    }
+
+    const paginationButtons = document.getElementById('clientPaginationButtons');
+    if (paginationButtons) {
+        let buttonsHTML = `
+            <button onclick="prevClientPage()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${currentClientPage === 1 ? 'disabled:opacity-50 cursor-not-allowed' : ''}" ${currentClientPage === 1 ? 'disabled' : ''}>
+                <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+        `;
+
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === currentClientPage) {
+                buttonsHTML += `<button class="size-9 rounded-lg bg-primary text-white text-sm font-medium transition-all shadow-lg shadow-primary/20">${i}</button>`;
+            } else {
+                buttonsHTML += `<button onclick="goToClientPage(${i})" class="size-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">${i}</button>`;
+            }
+        }
+
+        buttonsHTML += `
+            <button onclick="nextClientPage()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${currentClientPage === totalPages ? 'disabled:opacity-50 cursor-not-allowed' : ''}" ${currentClientPage === totalPages ? 'disabled' : ''}>
+                <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+        `;
+
+        paginationButtons.innerHTML = buttonsHTML;
+    }
+}
+
+// Client Pagination Functions
+function prevClientPage() {
+    if (currentClientPage > 1) {
+        renderClientTable(currentClientPage - 1);
+    }
+}
+
+function nextClientPage() {
+    const totalPages = Math.ceil(filteredClients.length / clientsPerPage);
+    if (currentClientPage < totalPages) {
+        renderClientTable(currentClientPage + 1);
+    }
+}
+
+function goToClientPage(page) {
+    renderClientTable(page);
+}
+
+// Modal Functions
+function openAddClientModal() {
+    const modal = document.getElementById('addClientModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeAddClientModal() {
+    const modal = document.getElementById('addClientModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+        document.getElementById('addClientForm').reset();
+    }
+}
+
+function handleAddClient(event) {
+    event.preventDefault();
+
+    const newClient = {
+        id: `CL-${1000 + allClients.length + 1}`,
+        name: document.getElementById('newClientName').value,
+        phone: document.getElementById('newClientPhone').value,
+        email: document.getElementById('newClientEmail').value,
+        address: document.getElementById('newClientAddress').value
+    };
+
+    allClients.unshift(newClient);
+    filterClients();
+    closeAddClientModal();
+    showToast('Client added successfully!');
 }

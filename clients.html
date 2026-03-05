@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Client Directory - Customer Management</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css?v=2.0"/>
+    <link rel="stylesheet" href="premium-styles.css?v=2.0"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script>
+        // Wait for Tailwind to load before configuring
+        window.addEventListener('load', function() {
+            if (typeof tailwind !== 'undefined') {
+                tailwind.config = {
+                    darkMode: "class",
+                    theme: {
+                        extend: {
+                            colors: {
+                                "primary": "#2563eb",
+                                "emerald-custom": "#059669",
+                                "background-light": "#f8faff",
+                                "background-dark": "#0f172a",
+                            },
+                            fontFamily: {
+                                "sans": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
+                            },
+                            borderRadius: {
+                                "DEFAULT": "0.25rem",
+                                "lg": "0.5rem",
+                                "xl": "0.75rem",
+                                "full": "9999px"
+                            },
+                        },
+                    },
+                }
+            }
+        });
+    </script>
+</head>
+<body class="font-sans bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 mesh-gradient min-h-screen">
+    <div class="layout-container flex h-full grow flex-col">
+        <!-- Top Navigation -->
+        <header class="premium-header border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-[100] w-full">
+            <div class="w-full px-6 lg:px-10 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 text-primary">
+                    <div class="size-8 bg-primary rounded-lg flex items-center justify-center text-white shrink-0">
+                        <span class="material-symbols-outlined">analytics</span>
+                    </div>
+                    <h2 class="text-slate-900 dark:text-white text-xl font-semibold leading-tight tracking-tight hidden sm:block">Customer Portal</h2>
+                </div>
+                <div class="flex flex-1 justify-end gap-6 items-center min-w-0">
+                    <nav class="hidden md:flex items-center gap-6 shrink overflow-hidden">
+                        <!-- Dashboard temporarily disabled -->
+                        <!-- <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="index.html">Dashboard</a> -->
+                        <a class="text-primary text-sm font-semibold border-b-2 border-primary pb-1 shrink-0" href="clients.html">Clients</a>
+                        <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="customers.html">Customers</a>
+                        <a class="text-slate-600 dark:text-slate-400 text-sm font-medium hover:text-primary transition-colors shrink-0" href="automations.html">Automation</a>
+                    </nav>
+                    <div class="flex items-center gap-3 border-l border-slate-200 dark:border-slate-700 pl-4 ml-2">
+                        <div data-user-avatar class="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-9 border-2 border-primary/20 shrink-0" style='background-image: url("https://ui-avatars.com/api/?name=Admin+User&background=2563eb&color=fff");'></div>
+                        <button onclick="handleLogout()" title="Logout" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all text-sm font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 w-full py-6 space-y-6">
+            <!-- Page Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 animate-fade-in-up px-6 lg:px-10">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Client Directory</h1>
+                    <p class="text-slate-500 dark:text-slate-400 mt-1">Manage and view all client contact details.</p>
+                </div>
+                <div class="flex gap-3 flex-wrap">
+                    <button onclick="openAddClientModal()" class="flex items-center justify-center rounded-xl px-6 py-2.5 text-white text-sm font-medium transition-all hover:scale-105 active:scale-95 btn-premium-primary btn-glow-primary">
+                        <span class="material-symbols-outlined mr-2 text-[20px]">add</span> Add New Client
+                    </button>
+                </div>
+            </div>
+
+            <!-- Client DataTable Container -->
+            <div class="premium-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-lg rounded-[14px] animate-fade-in-up stagger-1 mx-6 lg:mx-10">
+                <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 flex-1">
+                         <div class="relative flex-1 max-w-sm">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                            <input id="clientSearchMain" oninput="filterClients()" type="text" placeholder="Search clients..." class="premium-input w-full pl-10 pr-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:ring-2 focus:ring-primary focus:border-transparent"/>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="premium-table w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider font-bold">
+                                <th class="px-4 py-3 text-left">Client Name</th>
+                                <th class="px-4 py-3 text-left">Phone Number</th>
+                                <th class="px-4 py-3 text-left">Email</th>
+                                <th class="px-4 py-3 text-left">Address</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <!-- Dynamic rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination UI -->
+                <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50/30 dark:bg-slate-800/20">
+                    <p class="text-sm text-slate-500 dark:text-slate-400" id="clientPaginationInfo">
+                        Showing <span class="font-medium text-slate-900 dark:text-white">1</span> to <span class="font-medium text-slate-900 dark:text-white">10</span> of <span class="font-medium text-slate-900 dark:text-white">10</span> clients
+                    </p>
+                    <div class="flex items-center gap-2" id="clientPaginationButtons">
+                        <button onclick="prevClientPage()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-50" disabled>
+                            <span class="material-symbols-outlined">chevron_left</span>
+                        </button>
+                        <button class="size-9 rounded-lg bg-primary text-white text-sm font-medium transition-all shadow-lg shadow-primary/20">1</button>
+                        <button onclick="nextClientPage()" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                            <span class="material-symbols-outlined">chevron_right</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Client Modal -->
+    <div id="addClientModal" class="premium-modal hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white dark:bg-slate-900 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-900 dark:text-white">Add New Client</h3>
+                    <p class="text-sm text-slate-500 mt-1">Fill in the client contact details below</p>
+                </div>
+                <button onclick="closeAddClientModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                    <span class="material-symbols-outlined text-[28px]">close</span>
+                </button>
+            </div>
+            <form id="addClientForm" onsubmit="handleAddClient(event)" class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Client Name - Required -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                            Client Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="newClientName" required class="premium-input w-full px-4 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Enter client name"/>
+                    </div>
+
+                    <!-- Phone Number - Required -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                            Phone Number <span class="text-red-500">*</span>
+                        </label>
+                        <input type="tel" id="newClientPhone" required class="premium-input w-full px-4 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="+1 212-555-0123"/>
+                    </div>
+
+                    <!-- Email - Required -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                            Email <span class="text-red-500">*</span>
+                        </label>
+                        <input type="email" id="newClientEmail" required class="premium-input w-full px-4 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="client@example.com"/>
+                    </div>
+
+                    <!-- Address - Required -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                            Address <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="newClientAddress" required class="premium-input w-full px-4 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary focus:border-transparent transition-all" placeholder="Street, City, State/Region, ZIP Code, Country"/>
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-3 mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeAddClientModal()" class="btn-premium-outline px-6 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Cancel</button>
+                    <button type="submit" class="btn-premium-primary px-6 py-2.5 rounded-lg text-white font-semibold transition-all flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[20px]">check</span>
+                        Add Client
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js?v=2.5"></script>
+    <script>
+        // Initialize data only for this page
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof initClientsPage === 'function') {
+                initClientsPage();
+            }
+        });
+
+        function handleLogout() {
+            showCustomModal({
+                title: 'Confirm Logout',
+                message: 'Are you sure you want to log out of the Customer Portal?',
+                type: 'confirm',
+                confirmText: 'Logout',
+                cancelText: 'Cancel',
+                onConfirm: () => { 
+                    clearUserSession();
+                    window.location.href = 'login.html'; 
+                }
+            });
+        }
+    </script>
+</body>
+</html>
