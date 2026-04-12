@@ -1,201 +1,331 @@
 <!DOCTYPE html>
 <html class="light" lang="en">
-
-
-
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>Login - Customer</title>
+    <title>Login — Customer Portal</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="styles.css?v=2.1" />
     <link rel="stylesheet" href="premium-styles.css?v=2.1" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
     <script>
-        // Wait for Tailwind to load before configuring
-        window.addEventListener('load', function() {
+        window.addEventListener('load', function () {
             if (typeof tailwind !== 'undefined') {
                 tailwind.config = {
-                    darkMode: "class",
-                    theme: {
-                        extend: {
-                            colors: {
-                                "primary": "#2563eb",
-                                "emerald-custom": "#059669",
-                                "background-light": "#f8faff",
-                                "background-dark": "#0f172a",
-                            },
-                            fontFamily: {
-                                "sans": ["system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "Arial", "sans-serif"]
-                            },
-                        },
-                    },
-                }
+                    darkMode: 'class',
+                    theme: { extend: { colors: { primary: '#2563eb' } } },
+                };
             }
         });
     </script>
     <style>
-        .login-container {
-            min-height: 100vh;
-            display: flex;
-        }
-        
+        .auth-container { min-height: 100vh; display: flex; }
         .left-panel {
             background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-            position: relative;
-            overflow: hidden;
+            position: relative; overflow: hidden;
         }
-        
         .left-panel::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
+            content: ''; position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
             background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-            animation: pulse 15s ease-in-out infinite;
+            animation: bgPulse 15s ease-in-out infinite;
         }
-        
-        @keyframes pulse {
-            0%, 100% { transform: translate(0, 0) scale(1); }
-            50% { transform: translate(10%, 10%) scale(1.1); }
+        @keyframes bgPulse {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            50%       { transform: translate(10%,10%) scale(1.1); }
         }
-        
-        .user-avatars {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .user-avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.3);
-            background: rgba(255,255,255,0.2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-        }
-        
+        .field-error { display: none; font-size: 0.75rem; color: #ef4444; margin-top: 4px; }
+        .field-error.visible { display: block; }
+        .input-invalid { border-color: #ef4444 !important; }
         @media (max-width: 768px) {
-            .login-container {
-                flex-direction: column;
-            }
-            .left-panel {
-                min-height: 40vh;
-            }
+            .auth-container { flex-direction: column; }
+            .left-panel { min-height: 40vh; }
         }
     </style>
 </head>
-
 <body class="font-sans bg-slate-50">
-    <div class="login-container">
-        <!-- Left Panel - Blue -->
-        <div class="left-panel w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 text-white relative z-10">
-            <div class="max-w-lg space-y-8 animate-fade-in-up">
-                <!-- Logo & Title -->
-                <div class="flex items-center gap-3">
-                    <div class="size-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[28px]">layers</span>
-                    </div>
-                    <h1 class="text-xl font-bold">Submission Management</h1>
-                </div>
-                
-                <!-- Main Heading -->
-                <div class="space-y-4">
-                    <h2 class="text-5xl md:text-6xl font-bold leading-tight">
-                        Streamline your<br>workflow.
-                    </h2>
-                    <p class="text-lg text-blue-100 leading-relaxed max-w-md">
-                        The all-in-one platform for managing high-volume submissions, approvals, and data analytics with enterprise-grade security.
-                    </p>
-                </div>
-                
+<div class="auth-container">
 
+    <!-- Left panel -->
+    <div class="left-panel w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 text-white relative z-10">
+        <div class="max-w-lg space-y-8">
+            <div class="flex items-center gap-3">
+                <div class="size-10 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[28px]">layers</span>
+                </div>
+                <h1 class="text-xl font-bold">Submission Management</h1>
+            </div>
+            <div class="space-y-4">
+                <h2 class="text-5xl md:text-6xl font-bold leading-tight">Streamline your<br>workflow.</h2>
+                <p class="text-lg text-blue-100 leading-relaxed max-w-md">
+                    The all-in-one platform for managing high-volume submissions, approvals, and data analytics.
+                </p>
             </div>
         </div>
-        
-        <!-- Right Panel - White -->
-        <div class="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 bg-white">
-            <div class="w-full max-w-md space-y-8 animate-fade-in-up">
-                <!-- Welcome Header -->
-                <div class="space-y-2">
+    </div>
+
+    <!-- Right panel -->
+    <div class="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 bg-white">
+        <div class="w-full max-w-md space-y-6">
+
+            <!-- Tab switcher -->
+            <div class="flex rounded-xl border border-slate-200 p-1 bg-slate-50">
+                <button id="tabLogin" onclick="switchTab('login')"
+                    class="flex-1 py-2 rounded-lg text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                    Sign In
+                </button>
+                <button id="tabRegister" onclick="switchTab('register')"
+                    class="flex-1 py-2 rounded-lg text-sm font-semibold transition-all text-slate-500 hover:text-slate-700">
+                    Create Account
+                </button>
+            </div>
+
+            <!-- ── LOGIN PANEL ─────────────────────────────────── -->
+            <div id="panelLogin">
+                <div class="space-y-1 mb-6">
                     <h3 class="text-3xl font-bold text-slate-900">Welcome Back</h3>
-                    <p class="text-slate-500">Enter your credentials to access your dashboard</p>
+                    <p class="text-slate-500">Sign in to access your dashboard</p>
                 </div>
-                
-                <!-- Login Form -->
-                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5">
-                    <!-- Email Field -->
-                    <div class="space-y-2">
-                        <label for="email" class="text-sm font-semibold text-slate-700">Email Address</label>
+
+                <form id="loginForm" onsubmit="handleLogin(event)" novalidate class="space-y-4">
+                    <!-- Email -->
+                    <div>
+                        <label for="loginEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                                <span class="material-symbols-outlined text-[20px]">mail</span>
-                            </div>
-                            <input type="email" id="email" required
-                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all placeholder:text-slate-400"
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">mail</span>
+                            <input type="email" id="loginEmail" autocomplete="email"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
                                 placeholder="name@company.com" />
                         </div>
+                        <p class="field-error" id="loginEmailErr"></p>
                     </div>
 
-                    <!-- Password Field -->
-                    <div class="space-y-2">
-                        <div class="flex justify-between items-center">
-                            <label for="password" class="text-sm font-semibold text-slate-700">Password</label>
+                    <!-- Password -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="loginPassword" class="text-sm font-semibold text-slate-700">Password</label>
                             <a href="forgot-password.html" class="text-sm font-semibold text-primary hover:underline">Forgot Password?</a>
                         </div>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                                <span class="material-symbols-outlined text-[20px]">lock</span>
-                            </div>
-                            <input type="password" id="password" required
-                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all placeholder:text-slate-400"
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">lock</span>
+                            <input type="password" id="loginPassword" autocomplete="current-password"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
                                 placeholder="••••••••" />
                         </div>
+                        <p class="field-error" id="loginPasswordErr"></p>
                     </div>
 
-                    <!-- Remember Me -->
                     <div class="flex items-center gap-2">
                         <input type="checkbox" id="remember" class="size-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer" />
                         <label for="remember" class="text-sm text-slate-600 cursor-pointer select-none">Remember this device</label>
                     </div>
 
-                    <!-- Login Button -->
-                    <button type="submit" class="w-full bg-primary text-white py-3.5 rounded-xl font-bold text-base transition-all hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-primary/20">
-                        Sign in 
+                    <button type="submit" id="loginBtn"
+                        class="w-full bg-primary text-white py-3.5 rounded-xl font-bold text-base transition-all hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-primary/20">
+                        Sign In
                     </button>
+
+                    <p id="loginFormError" class="hidden text-red-500 text-sm text-center"></p>
                 </form>
-
-
             </div>
+
+            <!-- ── REGISTER PANEL ──────────────────────────────── -->
+            <div id="panelRegister" class="hidden">
+                <div class="space-y-1 mb-6">
+                    <h3 class="text-3xl font-bold text-slate-900">Create Account</h3>
+                    <p class="text-slate-500">Register to access the Customer Portal</p>
+                </div>
+
+                <form id="registerForm" onsubmit="handleRegister(event)" novalidate class="space-y-4">
+                    <!-- Name -->
+                    <div>
+                        <label for="regName" class="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">person</span>
+                            <input type="text" id="regName" autocomplete="name"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                placeholder="John Smith" />
+                        </div>
+                        <p class="field-error" id="regNameErr"></p>
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <label for="regEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">mail</span>
+                            <input type="email" id="regEmail" autocomplete="email"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                placeholder="name@company.com" />
+                        </div>
+                        <p class="field-error" id="regEmailErr"></p>
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="regPassword" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">lock</span>
+                            <input type="password" id="regPassword" autocomplete="new-password"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                placeholder="Min. 6 characters" />
+                        </div>
+                        <p class="field-error" id="regPasswordErr"></p>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div>
+                        <label for="regConfirm" class="block text-sm font-semibold text-slate-700 mb-1">Confirm Password</label>
+                        <div class="relative">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px] pointer-events-none">lock_reset</span>
+                            <input type="password" id="regConfirm" autocomplete="new-password"
+                                class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-slate-200 focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all"
+                                placeholder="Repeat password" />
+                        </div>
+                        <p class="field-error" id="regConfirmErr"></p>
+                    </div>
+
+                    <button type="submit" id="registerBtn"
+                        class="w-full bg-primary text-white py-3.5 rounded-xl font-bold text-base transition-all hover:bg-blue-700 active:scale-[0.98] shadow-lg shadow-primary/20">
+                        Create Account
+                    </button>
+
+                    <p id="registerFormError" class="hidden text-red-500 text-sm text-center"></p>
+                </form>
+            </div>
+
         </div>
     </div>
+</div>
 
-    <script>
-        function handleLogin(event) {
-            event.preventDefault();
-            
-            // Get email input value
-            const emailInput = document.getElementById('email');
-            const email = emailInput.value;
-            
-            // Extract username from email (part before @)
-            const username = email.split('@')[0];
-            
-            // Store username in localStorage
-            localStorage.setItem('loggedInUser', username);
-            localStorage.setItem('userEmail', email);
-            localStorage.setItem('loginTimestamp', new Date().toISOString());
-            
-            // Redirect to dashboard
+<script src="api.js"></script>
+<script>
+// ── Validation helpers ────────────────────────────────────────────────────────
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function fieldError(inputId, errId, msg) {
+    const input = document.getElementById(inputId);
+    const err   = document.getElementById(errId);
+    input.classList.add('input-invalid');
+    err.textContent = msg;
+    err.classList.add('visible');
+    return false;
+}
+
+function clearFieldError(inputId, errId) {
+    document.getElementById(inputId).classList.remove('input-invalid');
+    const err = document.getElementById(errId);
+    err.textContent = '';
+    err.classList.remove('visible');
+}
+
+function setFormError(elId, msg) {
+    const el = document.getElementById(elId);
+    el.textContent = msg;
+    el.classList.remove('hidden');
+}
+
+function clearFormError(elId) {
+    document.getElementById(elId).classList.add('hidden');
+}
+
+// ── Tab switcher ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('panelLogin').classList.toggle('hidden', !isLogin);
+    document.getElementById('panelRegister').classList.toggle('hidden', isLogin);
+
+    const active   = ['bg-white', 'text-slate-900', 'shadow-sm'];
+    const inactive = ['text-slate-500'];
+    const tL = document.getElementById('tabLogin');
+    const tR = document.getElementById('tabRegister');
+
+    if (isLogin) {
+        tL.classList.add(...active);    tL.classList.remove(...inactive);
+        tR.classList.remove(...active); tR.classList.add(...inactive);
+    } else {
+        tR.classList.add(...active);    tR.classList.remove(...inactive);
+        tL.classList.remove(...active); tL.classList.add(...inactive);
+    }
+}
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+async function handleLogin(event) {
+    event.preventDefault();
+    clearFormError('loginFormError');
+
+    const email    = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    let   valid    = true;
+
+    clearFieldError('loginEmail',    'loginEmailErr');
+    clearFieldError('loginPassword', 'loginPasswordErr');
+
+    if (!email)                    { fieldError('loginEmail',    'loginEmailErr',    'Email is required.');                  valid = false; }
+    else if (!EMAIL_RE.test(email)){ fieldError('loginEmail',    'loginEmailErr',    'Enter a valid email address.');        valid = false; }
+    if (!password)                 { fieldError('loginPassword', 'loginPasswordErr', 'Password is required.');              valid = false; }
+    else if (password.length < 6)  { fieldError('loginPassword', 'loginPasswordErr', 'Password must be at least 6 characters.'); valid = false; }
+
+    if (!valid) return;
+
+    const btn = document.getElementById('loginBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Signing in…';
+
+    try {
+        const data = await AuthAPI.login(email, password);
+        if (data?.success) {
+            btn.textContent = 'Redirecting…';
             window.location.href = 'index.html';
         }
-    </script>
-</body>
+    } catch (err) {
+        setFormError('loginFormError', err.message || 'Login failed. Please try again.');
+        btn.disabled    = false;
+        btn.textContent = 'Sign In';
+    }
+}
 
+// ── REGISTER ──────────────────────────────────────────────────────────────────
+async function handleRegister(event) {
+    event.preventDefault();
+    clearFormError('registerFormError');
+
+    const name     = document.getElementById('regName').value.trim();
+    const email    = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const confirm  = document.getElementById('regConfirm').value;
+    let   valid    = true;
+
+    ['regName','regEmail','regPassword','regConfirm'].forEach((id, i) =>
+        clearFieldError(id, ['regNameErr','regEmailErr','regPasswordErr','regConfirmErr'][i])
+    );
+
+    if (!name || name.length < 2)      { fieldError('regName',     'regNameErr',     'Full name is required (min 2 characters).'); valid = false; }
+    if (!email)                        { fieldError('regEmail',    'regEmailErr',    'Email is required.');                        valid = false; }
+    else if (!EMAIL_RE.test(email))    { fieldError('regEmail',    'regEmailErr',    'Enter a valid email address.');              valid = false; }
+    if (!password)                     { fieldError('regPassword', 'regPasswordErr', 'Password is required.');                    valid = false; }
+    else if (password.length < 6)      { fieldError('regPassword', 'regPasswordErr', 'Password must be at least 6 characters.');  valid = false; }
+    if (password && confirm !== password){ fieldError('regConfirm', 'regConfirmErr', 'Passwords do not match.');                  valid = false; }
+
+    if (!valid) return;
+
+    const btn = document.getElementById('registerBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Creating account…';
+
+    try {
+        const data = await AuthAPI.register(name, email, password);
+        if (data?.success) {
+            btn.textContent = 'Redirecting…';
+            window.location.href = 'index.html';
+        }
+    } catch (err) {
+        setFormError('registerFormError', err.message || 'Registration failed. Please try again.');
+        btn.disabled    = false;
+        btn.textContent = 'Create Account';
+    }
+}
+</script>
+</body>
 </html>

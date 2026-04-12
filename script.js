@@ -51,38 +51,26 @@ function closeDeleteModal() {
 }
 
 function confirmDelete() {
-    if (itemToDelete) {
-        if (deleteType === 'customer') {
-            // Local Storage check for index.html/dashboard
-            let customers = JSON.parse(localStorage.getItem('customers') || '[]');
-            const initialLength = customers.length;
-            customers = customers.filter(c => c.id !== itemToDelete);
+    if (!itemToDelete) return;
 
-            if (customers.length !== initialLength) {
-                localStorage.setItem('customers', JSON.stringify(customers));
-                if (typeof loadCustomers === 'function') loadCustomers();
-            }
+    const id = itemToDelete;
+    const type = deleteType;
+    itemToDelete = null;
 
-            // Memory array check for customers.html dummy data
-            if (typeof allCustomers !== 'undefined' && allCustomers.length > 0) {
-                allCustomers = allCustomers.filter(c => c.id !== itemToDelete);
-                if (typeof filteredCustomers !== 'undefined') {
-                    filteredCustomers = filteredCustomers.filter(c => c.id !== itemToDelete);
-                }
-                if (typeof renderCustomerTable === 'function') renderCustomerTable(currentPage);
-            }
-            showToast('Customer deleted successfully!');
-        } else if (deleteType === 'automation') {
-            if (typeof allAutomations !== 'undefined') {
-                allAutomations = allAutomations.filter(a => a.excelId !== itemToDelete);
-                if (typeof filteredAutomations !== 'undefined') {
-                    filteredAutomations = filteredAutomations.filter(a => a.excelId !== itemToDelete);
-                }
-                if (typeof renderAutomationTable === 'function') renderAutomationTable();
-            }
-            showCustomModal({ title: 'Action Completed', message: 'Automation record removed successfully.', type: 'success' });
-        }
-        itemToDelete = null;
+    if (type === 'customer') {
+        CustomersAPI.delete(id)
+            .then(() => {
+                showToast('Customer deleted successfully!');
+                fetchAndRenderCustomers(currentPage);
+            })
+            .catch(err => showToast(err.message || 'Delete failed', 'error'));
+    } else if (type === 'automation') {
+        AutomationsAPI.delete(id)
+            .then(() => {
+                showCustomModal({ title: 'Action Completed', message: 'Record removed successfully.', type: 'success' });
+                if (typeof initAutomationPage === 'function') initAutomationPage();
+            })
+            .catch(err => showToast(err.message || 'Delete failed', 'error'));
     }
 }
 
@@ -257,45 +245,33 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const customerForm = document.getElementById('customerForm');
     if (customerForm) {
-        customerForm.addEventListener('submit', function (e) {
+        customerForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
 
-            withLoading(submitBtn, async () => {
-                const formData = {
-                    id: '#' + String(Date.now()).slice(-5),
-                    name: document.getElementById('clientName').value,
-                    clientName: document.getElementById('clientName').value,
-                    purchaseOrder: document.getElementById('purchaseOrder').value || 'PO-00000',
-                    salesOrder: document.getElementById('salesOrder').value || 'SO-00000',
-                    numDocuments: parseInt(document.getElementById('numDocuments').value) || 0,
-                    status: 'Pending', // Default status for new customers
-                    files: parseInt(document.getElementById('numDocuments').value) || 0,
-                    timestamp: new Date().toLocaleString()
+            try {
+                const payload = {
+                    customer_name: document.getElementById('clientName').value,
+                    po_number: document.getElementById('purchaseOrder').value || 'PO-00000',
+                    so_number: document.getElementById('salesOrder').value || 'SO-00000',
+                    document_count: parseInt(document.getElementById('numDocuments').value) || 0,
+                    status: 'Pending'
                 };
 
-                // Add to allCustomers array
-                allCustomers.unshift(formData);
-
-                // Store in localStorage
-                let customers = JSON.parse(localStorage.getItem('customers') || '[]');
-                customers.unshift(formData);
-                localStorage.setItem('customers', JSON.stringify(customers));
-
-                // Refresh the table
-                filterCustomers();
-
-                // Close modal
+                await CustomersAPI.create(payload);
                 closeCustomerModal();
-
-                // Show success message
                 showToast('Customer added successfully!');
-
-                // Reset form
+                fetchAndRenderCustomers(1);
                 e.target.reset();
-
-                console.log('Customer data saved:', formData);
-            });
+            } catch (err) {
+                showToast(err.message || 'Failed to add customer', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Add Customer';
+                }
+            }
         });
     }
 
@@ -665,46 +641,66 @@ function generateDummyData() {
     }
 }
 
-// Customers Page Initialization
+// Customers Page Initialization — API-backed
 function initCustomersPage() {
-    console.log("Initializing Customers Page...");
-    if (allCustomers.length === 0) generateDummyData();
-    filterCustomers();
+    console.log("Initializing Customers Page (API mode)...");
+    fetchAndRenderCustomers();
 }
 
 // Search and Filter Functions
 function handleSearch(query) {
     currentSearchQuery = query.toLowerCase();
-    filterCustomers();
+    fetchAndRenderCustomers();
 }
 
 async function filterCustomers() {
-    // Show Loading
+    fetchAndRenderCustomers();
+}
+
+// Core function: fetch from API and render
+async function fetchAndRenderCustomers(page = 1) {
     const tbody = document.getElementById('customerTableBody');
     if (tbody) showSkeleton('customerTableBody', 8);
 
-    // Get search query from any available search input if not explicitly passed
     const searchInput = document.getElementById('customerSearch') || document.getElementById('customerSearchMain');
-    if (searchInput) {
-        currentSearchQuery = searchInput.value.toLowerCase();
+    if (searchInput) currentSearchQuery = searchInput.value;
+
+    try {
+        const result = await CustomersAPI.getAll({
+            search: currentSearchQuery,
+            status: currentStatusFilter,
+            page,
+            limit: itemsPerPage
+        });
+
+        if (!result || !result.success) throw new Error('Failed to load customers');
+
+        // Map API fields to the shape the existing render functions expect
+        allCustomers = result.data.map(c => ({
+            id: c.id,
+            name: c.customer_name,
+            clientName: c.customer_name,
+            purchaseOrder: c.po_number,
+            salesOrder: c.so_number,
+            numDocuments: c.document_count,
+            files: c.document_count,
+            status: c.status,
+            createdDate: new Date(c.created_at).toLocaleDateString()
+        }));
+
+        filteredCustomers = allCustomers;
+        currentPage = page;
+
+        // Use server-side pagination info
+        _serverPagination = result.pagination;
+
+        renderCustomerTable(page);
+    } catch (err) {
+        console.error('fetchAndRenderCustomers error:', err);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-red-500 text-sm">${err.message}</td></tr>`;
+        }
     }
-
-    filteredCustomers = allCustomers.filter(customer => {
-        const name = customer.name || customer.clientName || '';
-        const email = customer.email || customer.emailAddress || '';
-        const id = customer.id || '';
-
-        const matchesSearch = name.toLowerCase().includes(currentSearchQuery) ||
-            email.toLowerCase().includes(currentSearchQuery) ||
-            id.toLowerCase().includes(currentSearchQuery);
-        const matchesStatus = currentStatusFilter === 'All' || customer.status === currentStatusFilter;
-        return matchesSearch && matchesStatus;
-    });
-
-    if (tbody) {
-        await new Promise(resolve => setTimeout(resolve, 300)); // Minimal delay for feel
-    }
-    renderCustomerTable(1);
 }
 
 function toggleFilterMenu(event) {
@@ -724,23 +720,17 @@ function toggleFilterMenu(event) {
 
 function setStatusFilter(status) {
     currentStatusFilter = status;
-    filterCustomers();
+    fetchAndRenderCustomers(1);
     showToast(`Filtering by: ${status}`);
 }
 
-// Render Customer Table
+// Render Customer Table — uses allCustomers already fetched from API
 async function renderCustomerTable(page) {
     const tbody = document.getElementById('customerTableBody');
     if (!tbody) return;
 
-    // Show Loading State
-    showSkeleton('customerTableBody', 8);
-    await new Promise(resolve => setTimeout(resolve, 800)); // Simulate network delay
-
     currentPage = page;
-    const start = (page - 1) * itemsPerPage;
-    const end = start + itemsPerPage;
-    const paginatedItems = filteredCustomers.slice(start, end);
+    const paginatedItems = allCustomers; // Already paginated by server
 
     tbody.innerHTML = '';
 
@@ -808,34 +798,36 @@ async function renderCustomerTable(page) {
     updatePaginationUI();
 }
 
+// Server-side pagination state
+let _serverPagination = { total: 0, page: 1, limit: 10, totalPages: 1 };
+
 function updatePaginationUI() {
     const info = document.getElementById('paginationInfo');
     const buttons = document.getElementById('paginationButtons');
     if (!info || !buttons) return;
 
-    const total = filteredCustomers.length;
-    const start = total === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-    const end = Math.min(currentPage * itemsPerPage, total);
+    const { total, page, limit, totalPages } = _serverPagination;
+    const start = total === 0 ? 0 : (page - 1) * limit + 1;
+    const end = Math.min(page * limit, total);
 
     info.innerHTML = `Showing <span class="font-medium text-slate-900 dark:text-white">${start}</span> to <span class="font-medium text-slate-900 dark:text-white">${end}</span> of <span class="font-medium text-slate-900 dark:text-white">${total}</span> customers`;
 
-    const totalPages = Math.ceil(total / itemsPerPage);
     let btnHtml = `
-        <button onclick="renderCustomerTable(${currentPage - 1})" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-30" ${currentPage === 1 ? 'disabled' : ''}>
+        <button onclick="fetchAndRenderCustomers(${page - 1})" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-30" ${page === 1 ? 'disabled' : ''}>
             <span class="material-symbols-outlined">chevron_left</span>
         </button>
     `;
 
     for (let i = 1; i <= totalPages; i++) {
-        if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
-            btnHtml += `<button onclick="renderCustomerTable(${i})" class="size-9 rounded-lg ${currentPage === i ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'} text-sm font-medium transition-all">${i}</button>`;
-        } else if (i === currentPage - 2 || i === currentPage + 2) {
+        if (i === 1 || i === totalPages || (i >= page - 1 && i <= page + 1)) {
+            btnHtml += `<button onclick="fetchAndRenderCustomers(${i})" class="size-9 rounded-lg ${page === i ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'} text-sm font-medium transition-all">${i}</button>`;
+        } else if (i === page - 2 || i === page + 2) {
             btnHtml += `<span class="px-1 text-slate-400">...</span>`;
         }
     }
 
     btnHtml += `
-        <button onclick="renderCustomerTable(${currentPage + 1})" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-30" ${currentPage === totalPages || total === 0 ? 'disabled' : ''}>
+        <button onclick="fetchAndRenderCustomers(${page + 1})" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-30" ${page === totalPages || total === 0 ? 'disabled' : ''}>
             <span class="material-symbols-outlined">chevron_right</span>
         </button>
     `;
@@ -864,7 +856,8 @@ let activeActionType = 'customer';
 
 function handleMoreActions(event, id, type = 'customer') {
     event.stopPropagation();
-    activeActionId = id;
+    // IDs from API are numbers; HTML templates stringify them — normalise back to number
+    activeActionId = (type === 'customer') ? parseInt(id, 10) : id;
     activeActionType = type;
 
     const dropdown = document.getElementById('actionDropdown');
@@ -997,20 +990,65 @@ function handleDeleteRow(id) {
 
 // Automation Page Initialization
 function initAutomationPage() {
-    console.log("Initializing Automation Page...");
-    if (allAutomations.length === 0) generateDummyData();
-    populateClientFilter();
-    updateAutomationFilters();
-    updateAutomationStats();
-    initActionDropdown(); // Ensure dropdown is initialized for automation table
+    console.log("Initializing Automation Page (API mode)...");
+    initActionDropdown();
+    fetchAndRenderAutomations();
 }
 
-function populateClientFilter() {
+async function fetchAndRenderAutomations(page = 1) {
+    const tbody = document.getElementById('automationTableBody');
+    if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-8 text-center text-slate-400 text-sm">Loading...</td></tr>`;
+
+    const searchInput = document.getElementById('automationSearch');
+    if (searchInput) automationSearchQuery = searchInput.value;
+
+    try {
+        const result = await AutomationsAPI.getAll({
+            search: automationSearchQuery,
+            status: currentAutomationFilter,
+            client: currentAutomationClientFilter,
+            page,
+            limit: automationPageSize
+        });
+
+        if (!result || !result.success) throw new Error('Failed to load automations');
+
+        // Map API fields to the shape renderAutomationTable expects
+        allAutomations = result.data.map(r => ({
+            excelId: r.excel_id,
+            name: r.client_name || '',
+            customerDocument: r.customer_document || '',
+            clientDocument: r.client_document || 'WPC',
+            documentTitle: r.document_title || '',
+            revision: r.revision || '',
+            status: r.status,
+            _dbId: r.id  // keep DB id for update/delete
+        }));
+
+        filteredAutomations = allAutomations;
+        automationPage = page;
+        _automationServerPagination = result.pagination;
+
+        // Populate client filter dropdown
+        populateClientFilter(result.clientNames || []);
+        renderAutomationTable();
+        updateAutomationStats();
+    } catch (err) {
+        console.error('fetchAndRenderAutomations error:', err);
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-8 text-center text-red-500 text-sm">${err.message}</td></tr>`;
+    }
+}
+
+let _automationServerPagination = { total: 0, page: 1, limit: 10, totalPages: 1 };
+
+function populateClientFilter(clientNames = []) {
     const clientFilter = document.getElementById('automationClientFilter');
     if (!clientFilter) return;
 
-    // Get unique client names from allAutomations
-    const uniqueClients = [...new Set(allAutomations.map(item => item.name))].sort();
+    // Use server-provided unique client names
+    const uniqueClients = clientNames.length > 0
+        ? clientNames
+        : [...new Set(allAutomations.map(item => item.name))].sort();
 
     // Clear existing options except "All Clients"
     clientFilter.innerHTML = '<option value="All">All Clients</option>';
@@ -1026,43 +1064,21 @@ function populateClientFilter() {
 
 function setAutomationClientFilter(clientName) {
     currentAutomationClientFilter = clientName;
-    updateAutomationFilters();
+    fetchAndRenderAutomations(1);
 }
 
 function setAutomationFilter(status) {
     currentAutomationFilter = status;
-    updateAutomationFilters();
+    fetchAndRenderAutomations(1);
 }
 
 function updateAutomationFilters() {
-    filteredAutomations = allAutomations.filter(item => {
-        const matchesStatus = currentAutomationFilter === 'All' || item.status === currentAutomationFilter;
-        const matchesClient = currentAutomationClientFilter === 'All' || item.name === currentAutomationClientFilter;
-        const searchStr = `${item.excelId} ${item.name} ${item.customerDocument} ${item.clientDocument} ${item.documentTitle} ${item.revision}`.toLowerCase();
-        const matchesSearch = searchStr.includes(automationSearchQuery.toLowerCase());
-        return matchesStatus && matchesClient && matchesSearch;
-    });
-
-    // Sorting
-    filteredAutomations.sort((a, b) => {
-        let valA = a[automationSortCol] || '';
-        let valB = b[automationSortCol] || '';
-
-        if (typeof valA === 'string') valA = valA.toLowerCase();
-        if (typeof valB === 'string') valB = valB.toLowerCase();
-
-        if (valA < valB) return automationSortDir === 'asc' ? -1 : 1;
-        if (valA > valB) return automationSortDir === 'asc' ? 1 : -1;
-        return 0;
-    });
-
-    automationPage = 1; // Reset to first page on filter/search
-    renderAutomationTable();
+    fetchAndRenderAutomations(1);
 }
 
 function handleAutomationSearch() {
     automationSearchQuery = document.getElementById('automationSearch').value;
-    updateAutomationFilters();
+    fetchAndRenderAutomations(1);
 }
 
 // Search automation records on dashboard
@@ -1199,14 +1215,13 @@ function updateAutomationPaginationUI() {
     const container = document.getElementById('automationPageNumbers');
     if (!info || !container) return;
 
-    const total = filteredAutomations.length;
-    const start = total === 0 ? 0 : (automationPage - 1) * automationPageSize + 1;
-    const end = Math.min(automationPage * automationPageSize, total);
+    const { total, page, limit, totalPages } = _automationServerPagination;
+    const start = total === 0 ? 0 : (page - 1) * limit + 1;
+    const end = Math.min(page * limit, total);
 
     info.textContent = `Showing ${start}-${end} of ${total} records`;
 
     container.innerHTML = '';
-    const totalPages = Math.ceil(total / automationPageSize);
 
     for (let i = 1; i <= totalPages; i++) {
         if (totalPages > 5 && i > 3 && i < totalPages) {
@@ -1220,25 +1235,25 @@ function updateAutomationPaginationUI() {
         }
 
         const btn = document.createElement('button');
-        btn.className = `size-8 rounded-lg text-xs font-bold transition-all ${i === automationPage ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+        btn.className = `size-8 rounded-lg text-xs font-bold transition-all ${i === page ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
         btn.textContent = i;
-        btn.onclick = () => goToAutomationPage(i);
+        btn.onclick = () => fetchAndRenderAutomations(i);
         container.appendChild(btn);
     }
 }
 
 function goToAutomationPage(p) {
-    automationPage = p;
-    renderAutomationTable();
+    fetchAndRenderAutomations(p);
 }
 
 function prevAutomationPage() {
-    if (automationPage > 1) goToAutomationPage(automationPage - 1);
+    const page = _automationServerPagination.page;
+    if (page > 1) fetchAndRenderAutomations(page - 1);
 }
 
 function nextAutomationPage() {
-    const totalPages = Math.ceil(filteredAutomations.length / automationPageSize);
-    if (automationPage < totalPages) goToAutomationPage(automationPage + 1);
+    const { page, totalPages } = _automationServerPagination;
+    if (page < totalPages) fetchAndRenderAutomations(page + 1);
 }
 
 function updateAutomationStats() {
@@ -1436,8 +1451,9 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function openEditCustomerModal(id) {
-    const customer = allCustomers.find(c => c.id === id) ||
-        JSON.parse(localStorage.getItem('customers') || '[]').find(c => c.id === id);
+    const numId = parseInt(id, 10);
+    const customer = allCustomers.find(c => c.id === numId || c.id === id) ||
+        JSON.parse(localStorage.getItem('customers') || '[]').find(c => c.id === numId || c.id === id);
 
     if (!customer) {
         console.warn('Customer not found:', id);
@@ -1465,48 +1481,23 @@ function closeEditCustomerModal() {
     }
 }
 
-function saveCustomerEdit(event) {
+async function saveCustomerEdit(event) {
     event.preventDefault();
     const id = document.getElementById('editCustomerId').value;
 
-    // Update in allCustomers array if it exists
-    const index = allCustomers.findIndex(c => c.id === id);
-    if (index !== -1) {
-        allCustomers[index] = {
-            ...allCustomers[index],
-            name: document.getElementById('editCustomerName').value,
-            email: document.getElementById('editCustomerEmail').value,
-            phone: document.getElementById('editCustomerPhone').value,
-            status: document.getElementById('editCustomerStatus').value
-        };
+    const payload = {
+        customer_name: document.getElementById('editCustomerName').value,
+        status: document.getElementById('editCustomerStatus').value
+    };
+
+    try {
+        await CustomersAPI.update(id, payload);
+        closeEditCustomerModal();
+        fetchAndRenderCustomers(currentPage);
+        showCustomModal({ title: 'Action Completed', message: 'Customer updated successfully.', type: 'success', confirmText: 'OK' });
+    } catch (err) {
+        showToast(err.message || 'Update failed', 'error');
     }
-
-    // Also update in localStorage
-    let customers = JSON.parse(localStorage.getItem('customers') || '[]');
-    const localIndex = customers.findIndex(c => c.id === id);
-    if (localIndex !== -1) {
-        customers[localIndex] = {
-            ...customers[localIndex],
-            clientName: document.getElementById('editCustomerName').value,
-            emailAddress: document.getElementById('editCustomerEmail').value,
-            phoneNumber: document.getElementById('editCustomerPhone').value,
-            status: document.getElementById('editCustomerStatus').value
-        };
-        localStorage.setItem('customers', JSON.stringify(customers));
-    }
-
-    closeEditCustomerModal();
-
-    // Refresh the tables
-    if (typeof filterCustomers === 'function') filterCustomers();
-    if (typeof loadCustomers === 'function') loadCustomers();
-
-    showCustomModal({
-        title: 'Action Completed',
-        message: 'Customer updated successfully.',
-        type: 'success',
-        confirmText: 'OK'
-    });
 }
 
 function openEditRecordModal(id) {
@@ -1569,59 +1560,48 @@ function updateFileName(inputId, labelId) {
     }
 }
 
-function handleImport() {
-    const docFile = document.getElementById('docUploadInput')?.files[0];
+async function handleImport() {
     const excelFile = document.getElementById('excelUploadInput')?.files[0];
 
-    if (!docFile && !excelFile) {
+    if (!excelFile) {
         showCustomModal({
-            title: 'No Files Selected',
-            message: 'Please select at least one file to upload.',
+            title: 'No File Selected',
+            message: 'Please select an Excel file to upload.',
             type: 'warning',
             confirmText: 'OK'
         });
         return;
     }
 
-    // Show loading state on Import button
-    const importBtn = event?.target || document.querySelector('#uploadModal button[onclick*="handleImport"]');
+    const importBtn = document.querySelector('#uploadModal button[onclick*="handleImport"]');
     if (importBtn) {
         importBtn.disabled = true;
         importBtn.innerHTML = '<span class="material-symbols-outlined animate-spin">progress_activity</span> Uploading...';
     }
 
-    // Simulate upload with progress
-    setTimeout(() => {
+    try {
+        const result = await AutomationsAPI.uploadExcel(excelFile);
         closeUploadModal();
 
-        // Reset button state
-        if (importBtn) {
-            importBtn.disabled = false;
-            importBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">upload</span> Import';
-        }
-
-        // Show success message with file details
-        let message = 'Files uploaded successfully!';
-        if (docFile && excelFile) {
-            message = `Uploaded: ${docFile.name} and ${excelFile.name}`;
-        } else if (docFile) {
-            message = `Uploaded: ${docFile.name}`;
-        } else if (excelFile) {
-            message = `Uploaded: ${excelFile.name}`;
-        }
-
         showCustomModal({
-            title: 'Upload Complete',
-            message: message,
+            title: 'Import Complete',
+            message: `${result.inserted} records imported successfully.${result.skipped > 0 ? ` ${result.skipped} skipped.` : ''}`,
             type: 'success',
             confirmText: 'OK'
         });
 
-        // If we have the customer/record ID, we could update their document count here
-        if (activeActionId) {
-            console.log(`Files uploaded for record: ${activeActionId}`);
+        // Refresh automation table if on that page
+        if (document.getElementById('automationTableBody')) {
+            fetchAndRenderAutomations(1);
         }
-    }, 1500);
+    } catch (err) {
+        showToast(err.message || 'Upload failed', 'error');
+    } finally {
+        if (importBtn) {
+            importBtn.disabled = false;
+            importBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">upload</span> Import Excel';
+        }
+    }
 }
 
 // Button Loading Wrapper
@@ -1831,8 +1811,9 @@ function showSkeleton(containerId, columns, rows = itemsPerPage) {
 }
 
 function openQuickView(id) {
-    const customer = allCustomers.find(c => c.id === id) ||
-        JSON.parse(localStorage.getItem('customers') || '[]').find(c => c.id === id);
+    const numId = parseInt(id, 10);
+    const customer = allCustomers.find(c => c.id === numId || c.id === id) ||
+        JSON.parse(localStorage.getItem('customers') || '[]').find(c => c.id === numId || c.id === id);
 
     if (!customer) return;
 
@@ -1962,26 +1943,58 @@ function updateSelectAllCheckbox() {
 }
 // --- EXPORT FUNCTIONALITY ---
 
-// User Session Management
+// User Session Management — JWT-aware
 function initUserSession() {
-    const username = localStorage.getItem('loggedInUser');
     const isLoginPage = window.location.pathname.includes('login.html');
 
-    // If no user is logged in and not on login page, redirect to login
-    if (!username && !isLoginPage) {
+    // Use JWT token as the auth check (api.js must be loaded first)
+    const loggedIn = (typeof isLoggedIn === 'function') ? isLoggedIn() : !!localStorage.getItem('loggedInUser');
+
+    if (!loggedIn && !isLoginPage) {
         window.location.href = 'login.html';
         return;
     }
 
-    // If user is logged in and on login page, redirect to dashboard
-    if (username && isLoginPage) {
+    if (loggedIn && isLoginPage) {
         window.location.href = 'index.html';
         return;
     }
 
-    // Update avatar across the page
+    const username = localStorage.getItem('loggedInUser');
     if (username && !isLoginPage) {
         updateUserAvatar(username);
+        applyRoleUI();          // show/hide admin elements
+    }
+}
+
+// Show or hide elements based on role.
+// Add  data-role="admin"  to any HTML element that should only be visible to admins.
+// Add  data-role="user"   to any element that should be hidden from admins.
+function applyRoleUI() {
+    const role = (typeof getUserRole === 'function') ? getUserRole() : localStorage.getItem('userRole') || 'user';
+
+    document.querySelectorAll('[data-role]').forEach(el => {
+        const required = el.getAttribute('data-role');
+        el.style.display = (required === role || required === 'all') ? '' : 'none';
+    });
+
+    // Inject a visible role badge next to the avatar if not already present
+    if (!document.getElementById('roleBadge')) {
+        const avatarWrap = document.querySelector('[data-user-avatar]')?.parentElement;
+        if (avatarWrap) {
+            const badge = document.createElement('span');
+            badge.id = 'roleBadge';
+            badge.textContent = role === 'admin' ? 'Admin' : 'User';
+            badge.style.cssText = `
+                font-size:11px; font-weight:600; padding:2px 10px;
+                border-radius:999px; margin-left:6px;
+                background:${role === 'admin' ? '#fefce8' : '#eff6ff'};
+                color:${role === 'admin' ? '#854d0e' : '#1d4ed8'};
+                border:1px solid ${role === 'admin' ? '#fde68a' : '#bfdbfe'};
+                letter-spacing:0.03em;
+            `;
+            avatarWrap.appendChild(badge);
+        }
     }
 }
 
@@ -2273,26 +2286,52 @@ function generateClientData() {
     }
 }
 
-// Initialize Clients Page
+// Initialize Clients Page — API-backed
 function initClientsPage() {
-    console.log("Initializing Clients Page...");
-    if (allClients.length === 0) generateClientData();
-    filterClients();
+    console.log("Initializing Clients Page (API mode)...");
+    fetchAndRenderClients();
 }
 
 // Filter Clients
 function filterClients() {
+    fetchAndRenderClients(1);
+}
+
+let _clientServerPagination = { total: 0, page: 1, limit: 10, totalPages: 1 };
+
+async function fetchAndRenderClients(page = 1) {
+    const tbody = document.getElementById('clientTableBody');
+    if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400 text-sm">Loading...</td></tr>`;
+
     const searchInput = document.getElementById('clientSearchMain');
-    if (searchInput) {
-        currentClientSearchQuery = searchInput.value.toLowerCase();
+    if (searchInput) currentClientSearchQuery = searchInput.value;
+
+    try {
+        const result = await ClientsAPI.getAll({
+            search: currentClientSearchQuery,
+            page,
+            limit: clientsPerPage
+        });
+
+        if (!result || !result.success) throw new Error('Failed to load clients');
+
+        allClients = result.data.map(c => ({
+            id: c.id,
+            name: c.client_name,
+            phone: c.phone,
+            email: c.email,
+            address: c.address
+        }));
+
+        filteredClients = allClients;
+        currentClientPage = page;
+        _clientServerPagination = result.pagination;
+
+        renderClientTable(page);
+    } catch (err) {
+        console.error('fetchAndRenderClients error:', err);
+        if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-red-500 text-sm">${err.message}</td></tr>`;
     }
-
-    filteredClients = allClients.filter(client => {
-        const searchStr = `${client.name} ${client.email} ${client.phone} ${client.address}`.toLowerCase();
-        return searchStr.includes(currentClientSearchQuery);
-    });
-
-    renderClientTable(1);
 }
 
 // Render Client Table
@@ -2301,9 +2340,7 @@ function renderClientTable(page) {
     if (!tbody) return;
 
     currentClientPage = page;
-    const start = (page - 1) * clientsPerPage;
-    const end = start + clientsPerPage;
-    const paginatedItems = filteredClients.slice(start, end);
+    const paginatedItems = allClients; // Already paginated by server
 
     tbody.innerHTML = '';
 
@@ -2406,20 +2443,17 @@ function updateClientPagination() {
 
 // Client Pagination Functions
 function prevClientPage() {
-    if (currentClientPage > 1) {
-        renderClientTable(currentClientPage - 1);
-    }
+    const page = _clientServerPagination.page;
+    if (page > 1) fetchAndRenderClients(page - 1);
 }
 
 function nextClientPage() {
-    const totalPages = Math.ceil(filteredClients.length / clientsPerPage);
-    if (currentClientPage < totalPages) {
-        renderClientTable(currentClientPage + 1);
-    }
+    const { page, totalPages } = _clientServerPagination;
+    if (page < totalPages) fetchAndRenderClients(page + 1);
 }
 
 function goToClientPage(page) {
-    renderClientTable(page);
+    fetchAndRenderClients(page);
 }
 
 // Modal Functions
@@ -2440,19 +2474,62 @@ function closeAddClientModal() {
     }
 }
 
-function handleAddClient(event) {
+async function handleAddClient(event) {
     event.preventDefault();
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
 
-    const newClient = {
-        id: `CL-${1000 + allClients.length + 1}`,
-        name: document.getElementById('newClientName').value,
-        phone: document.getElementById('newClientPhone').value,
-        email: document.getElementById('newClientEmail').value,
-        address: document.getElementById('newClientAddress').value
-    };
-
-    allClients.unshift(newClient);
-    filterClients();
-    closeAddClientModal();
-    showToast('Client added successfully!');
+    try {
+        await ClientsAPI.create({
+            client_name: document.getElementById('newClientName').value,
+            phone: document.getElementById('newClientPhone').value,
+            email: document.getElementById('newClientEmail').value,
+            address: document.getElementById('newClientAddress').value
+        });
+        closeAddClientModal();
+        showToast('Client added successfully!');
+        fetchAndRenderClients(1);
+    } catch (err) {
+        showToast(err.message || 'Failed to add client', 'error');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Add Client';
+        }
+    }
 }
+
+// Exposed on window so inline onsubmit="handleAddCustomer(event)" can find it
+window.handleAddCustomer = async function handleAddCustomer(event) {
+    event.preventDefault();
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
+
+    try {
+        const customerName = document.getElementById('clientName')?.value?.trim();
+        if (!customerName) {
+            showToast('Customer name is required.', 'error');
+            return;
+        }
+
+        await CustomersAPI.create({
+            customer_name: customerName,
+            po_number: document.getElementById('purchaseOrder')?.value?.trim() || 'PO-00000',
+            so_number: document.getElementById('salesOrder')?.value?.trim() || 'SO-00000',
+            document_count: parseInt(document.getElementById('numDocuments')?.value, 10) || 0,
+            status: 'Pending',
+        });
+
+        closeCustomerModal();
+        document.getElementById('customerForm')?.reset();
+        showToast('Customer added successfully!');
+        fetchAndRenderCustomers(1);
+    } catch (err) {
+        showToast(err.message || 'Failed to add customer.', 'error');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Add Customer';
+        }
+    }
+};
