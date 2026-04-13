@@ -2301,7 +2301,7 @@ let _clientServerPagination = { total: 0, page: 1, limit: 10, totalPages: 1 };
 
 async function fetchAndRenderClients(page = 1) {
     const tbody = document.getElementById('clientTableBody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-slate-400 text-sm">Loading...</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-slate-400 text-sm">Loading...</td></tr>`;
 
     const searchInput = document.getElementById('clientSearchMain');
     if (searchInput) currentClientSearchQuery = searchInput.value;
@@ -2330,7 +2330,7 @@ async function fetchAndRenderClients(page = 1) {
         renderClientTable(page);
     } catch (err) {
         console.error('fetchAndRenderClients error:', err);
-        if (tbody) tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-red-500 text-sm">${err.message}</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-red-500 text-sm">${err.message}</td></tr>`;
     }
 }
 
@@ -2347,7 +2347,7 @@ function renderClientTable(page) {
     if (paginatedItems.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="4" class="px-4 py-8">
+                <td colspan="5" class="px-4 py-8">
                     <div class="empty-state-container">
                         <span class="material-symbols-outlined empty-state-icon">person_off</span>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">No clients found</h3>
@@ -2392,6 +2392,11 @@ function renderClientTable(page) {
                     <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">location_on</span>
                     <span class="line-clamp-1">${client.address}</span>
                 </div>
+            </td>
+            <td class="px-4 py-3 text-right pr-6">
+                <button onclick="handleClientActions(event, ${client.id})" class="inline-flex items-center justify-center p-1.5 rounded-md text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+                    <span class="material-symbols-outlined" style="font-size: 20px;">more_horiz</span>
+                </button>
             </td>
         `;
         tbody.appendChild(row);
@@ -2456,6 +2461,163 @@ function goToClientPage(page) {
     fetchAndRenderClients(page);
 }
 
+// Client Action Menu Functions
+let activeClientActionId = null;
+
+function handleClientActions(event, clientId) {
+    event.stopPropagation();
+    activeClientActionId = clientId;
+
+    // Remove existing dropdown
+    const existing = document.getElementById('clientActionDropdown');
+    if (existing) existing.remove();
+
+    // Create dropdown
+    const dropdown = document.createElement('div');
+    dropdown.id = 'clientActionDropdown';
+    dropdown.className = 'fixed bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm z-[300] py-1 w-36';
+    dropdown.innerHTML = `
+        <button onclick="viewClient(${clientId})" class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 text-slate-700 dark:text-slate-300">
+            <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">visibility</span>
+            View
+        </button>
+        <button onclick="addCustomerFromClient(${clientId})" class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 text-slate-700 dark:text-slate-300">
+            <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">person_add</span>
+            Add Customer
+        </button>
+        <button onclick="editClient(${clientId})" class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 text-slate-700 dark:text-slate-300">
+            <span class="material-symbols-outlined text-slate-400" style="font-size: 16px;">edit</span>
+            Edit
+        </button>
+        <button onclick="deleteClient(${clientId})" class="w-full text-left px-3 py-2 text-sm hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-2 text-red-600 dark:text-red-400">
+            <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+            Delete
+        </button>
+    `;
+
+    document.body.appendChild(dropdown);
+
+    // Position dropdown
+    const rect = event.currentTarget.getBoundingClientRect();
+    dropdown.style.top = `${rect.bottom + 4}px`;
+    dropdown.style.left = `${rect.right - dropdown.offsetWidth}px`;
+
+    // Close on outside click
+    setTimeout(() => {
+        document.addEventListener('click', closeClientActionDropdown);
+    }, 0);
+}
+
+function closeClientActionDropdown() {
+    const dropdown = document.getElementById('clientActionDropdown');
+    if (dropdown) dropdown.remove();
+    document.removeEventListener('click', closeClientActionDropdown);
+}
+
+function viewClient(clientId) {
+    closeClientActionDropdown();
+    const client = allClients.find(c => c.id === clientId);
+    if (!client) {
+        console.error('Client not found:', clientId);
+        return;
+    }
+
+    // Show client details in a modal or alert
+    if (typeof showCustomModal === 'function') {
+        showCustomModal({
+            title: 'Client Details',
+            message: `
+                <div class="text-left space-y-2">
+                    <p><strong>Name:</strong> ${client.name}</p>
+                    <p><strong>Phone:</strong> ${client.phone}</p>
+                    <p><strong>Email:</strong> ${client.email}</p>
+                    <p><strong>Address:</strong> ${client.address}</p>
+                </div>
+            `,
+            type: 'info'
+        });
+    } else {
+        alert(`Client: ${client.name}\nPhone: ${client.phone}\nEmail: ${client.email}\nAddress: ${client.address}`);
+    }
+}
+
+function addCustomerFromClient(clientId) {
+    closeClientActionDropdown();
+    const client = allClients.find(c => c.id === clientId);
+    if (!client) {
+        console.error('Client not found:', clientId);
+        return;
+    }
+
+    // Store client data in sessionStorage for the add-customer page
+    sessionStorage.setItem('prefilledClient', JSON.stringify({
+        id: client.id,
+        name: client.name
+    }));
+
+    // Navigate to add-customer.html page with query parameters
+    window.location.href = 'add-customer.html?action=add&clientId=' + client.id;
+}
+
+function editClient(clientId) {
+    closeClientActionDropdown();
+    const client = allClients.find(c => c.id === clientId);
+    if (!client) {
+        console.error('Client not found:', clientId);
+        return;
+    }
+
+    // Open edit modal and populate fields
+    const modal = document.getElementById('editClientModal');
+    if (modal) {
+        document.getElementById('editClientId').value = client.id;
+        document.getElementById('editClientName').value = client.name;
+        document.getElementById('editClientPhone').value = client.phone;
+        document.getElementById('editClientEmail').value = client.email;
+        document.getElementById('editClientAddress').value = client.address;
+
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function deleteClient(clientId) {
+    closeClientActionDropdown();
+    const client = allClients.find(c => c.id === clientId);
+    if (!client) {
+        console.error('Client not found:', clientId);
+        return;
+    }
+
+    if (typeof showCustomModal === 'function') {
+        showCustomModal({
+            title: 'Delete Client',
+            message: `Are you sure you want to delete "${client.name}"? This action cannot be undone.`,
+            type: 'confirm',
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+            onConfirm: async () => {
+                try {
+                    // TODO: Implement actual delete API call
+                    console.log('Deleting client:', clientId);
+                    alert('Delete functionality coming soon!');
+                    // await ClientsAPI.delete(clientId);
+                    // fetchAndRenderClients(currentClientPage);
+                } catch (err) {
+                    console.error('Delete error:', err);
+                    alert('Failed to delete client: ' + err.message);
+                }
+            }
+        });
+    } else {
+        if (confirm(`Are you sure you want to delete "${client.name}"?`)) {
+            // TODO: Implement actual delete API call
+            console.log('Deleting client:', clientId);
+            alert('Delete functionality coming soon!');
+        }
+    }
+}
+
 // Modal Functions
 function openAddClientModal() {
     const modal = document.getElementById('addClientModal');
@@ -2471,6 +2633,49 @@ function closeAddClientModal() {
         modal.classList.add('hidden');
         document.body.style.overflow = 'auto';
         document.getElementById('addClientForm').reset();
+    }
+}
+
+function openEditClientModal() {
+    const modal = document.getElementById('editClientModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeEditClientModal() {
+    const modal = document.getElementById('editClientModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = 'auto';
+        document.getElementById('editClientForm').reset();
+    }
+}
+
+async function handleEditClient(event) {
+    event.preventDefault();
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Updating...'; }
+
+    try {
+        const clientId = document.getElementById('editClientId').value;
+        await ClientsAPI.update(clientId, {
+            client_name: document.getElementById('editClientName').value,
+            phone: document.getElementById('editClientPhone').value,
+            email: document.getElementById('editClientEmail').value,
+            address: document.getElementById('editClientAddress').value
+        });
+        closeEditClientModal();
+        showToast('Client updated successfully!');
+        fetchAndRenderClients(currentClientPage);
+    } catch (err) {
+        showToast(err.message || 'Failed to update client', 'error');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">save</span> Update Client';
+        }
     }
 }
 
