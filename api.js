@@ -196,6 +196,7 @@ const ClientsAPI = {
         return apiFetch(`/clients?${params}`);
     },
     async create(data) { return apiFetch('/clients', { method: 'POST', body: JSON.stringify(data) }); },
+    async update(id, data) { return apiFetch(`/clients/${id}`, { method: 'PUT', body: JSON.stringify(data) }); },
     async delete(id) { return apiFetch(`/clients/${id}`, { method: 'DELETE' }); },
 };
 
