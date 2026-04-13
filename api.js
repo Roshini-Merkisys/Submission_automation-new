@@ -252,6 +252,18 @@ const AdminAPI = {
         const q = new URLSearchParams(params);
         return apiFetch(`/admin/customers?${q}`);
     },
+    async createUser(data) {
+        return apiFetch('/admin/create-user', {
+            method: 'POST',
+            body: JSON.stringify(data),
+        });
+    },
+    async updateUser(id, data) {
+        return apiFetch(`/admin/users/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data),
+        });
+    },
     async setUserRole(id, role) {
         return apiFetch(`/admin/users/${id}/role`, {
             method: 'PUT',

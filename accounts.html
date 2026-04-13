@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Accounts Management - Customer Portal</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👥</text></svg>"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css?v=2.0"/>
+    <link rel="stylesheet" href="premium-styles.css?v=2.0"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+</head>
+<body class="font-sans bg-slate-50 text-slate-900 min-h-screen">
+    <div class="layout-container flex h-full grow flex-col">
+        <!-- Top Navigation -->
+        <header class="premium-header border-b border-slate-200 bg-white backdrop-blur-md sticky top-0 z-[100] w-full shadow-sm">
+            <div class="w-full px-6 lg:px-10 py-3 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 text-blue-600">
+                    <div class="size-8 bg-blue-600 rounded-lg flex items-center justify-center text-white shrink-0">
+                        <span class="material-symbols-outlined">analytics</span>
+                    </div>
+                    <h2 class="text-slate-800 text-xl font-semibold leading-tight tracking-tight hidden sm:block">Customer Portal</h2>
+                </div>
+                <div class="flex flex-1 justify-end gap-6 items-center min-w-0">
+                    <nav class="hidden md:flex items-center gap-6 shrink overflow-hidden">
+                        <a class="text-slate-600 text-sm font-medium hover:text-blue-600 transition-colors shrink-0" href="clients.html">Clients</a>
+                        <a class="text-slate-600 text-sm font-medium hover:text-blue-600 transition-colors shrink-0" href="customers.html">Customers</a>
+                        <a class="text-slate-600 text-sm font-medium hover:text-blue-600 transition-colors shrink-0" href="automations.html">Automation</a>
+                        <a class="text-blue-600 text-sm font-semibold border-b-2 border-blue-600 pb-1 shrink-0" href="accounts.html">Accounts</a>
+                    </nav>
+                    <div class="flex items-center gap-3 border-l border-slate-200 pl-4 ml-2" id="profileMount">
+                        <div data-user-avatar class="hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 w-full py-6 space-y-6">
+            <!-- Page Header -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 animate-fade-in-up px-6 lg:px-10">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-800 tracking-tight">Accounts Management</h1>
+                    <p class="text-sm text-slate-500 mt-1.5">Manage user accounts and permissions.</p>
+                </div>
+                <div class="flex gap-3 flex-wrap" id="addUserButtonContainer">
+                    <!-- Add User button injected here for admins only -->
+                </div>
+            </div>
+
+            <!-- Users Table Container -->
+            <div class="bg-white border border-slate-200 overflow-hidden shadow-sm rounded-xl animate-fade-in-up stagger-1 mx-6 lg:mx-10">
+                <div class="p-6 border-b border-slate-200 bg-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 flex-1">
+                        <div class="relative flex-1 max-w-sm">
+                            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[20px]">search</span>
+                            <input id="userSearchInput" oninput="filterUsers()" type="text" placeholder="Search users..." class="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"/>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-700 text-xs uppercase tracking-wider font-semibold">
+                                <th class="px-6 py-4 text-left">Name</th>
+                                <th class="px-6 py-4 text-left">Email</th>
+                                <th class="px-6 py-4 text-left">Role</th>
+                                <th class="px-6 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-slate-200">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="premium-modal hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white shadow-2xl max-w-lg w-full border border-slate-200 rounded-2xl overflow-hidden animate-slide-up">
+            <div class="p-6 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800">Add New User</h3>
+                    <p class="text-sm text-slate-500 mt-1">Create a new user account</p>
+                </div>
+                <button onclick="closeAddUserModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            
+            <form id="addUserForm" onsubmit="handleAddUser(event)" class="p-6 space-y-4">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Full Name <span class="text-red-500">*</span></label>
+                    <input type="text" id="newUserName" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all" placeholder="John Doe" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Email Address <span class="text-red-500">*</span></label>
+                    <input type="email" id="newUserEmail" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all" placeholder="john@example.com" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Password <span class="text-red-500">*</span></label>
+                    <input type="password" id="newUserPassword" required minlength="6" class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all" placeholder="Min 6 characters" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Role <span class="text-red-500">*</span></label>
+                    <select id="newUserRole" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="pt-6 border-t border-slate-200 flex justify-end gap-3">
+                    <button type="button" onclick="closeAddUserModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-all">Cancel</button>
+                    <button type="submit" id="addUserSubmitBtn" class="px-8 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-lg shadow-blue-600/20 hover:shadow-xl active:scale-95 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[20px]">person_add</span>
+                        Add User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="premium-modal hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white shadow-2xl max-w-lg w-full border border-slate-200 rounded-2xl overflow-hidden animate-slide-up">
+            <div class="p-6 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800">Edit User</h3>
+                    <p class="text-sm text-slate-500 mt-1">Update user information</p>
+                </div>
+                <button onclick="closeEditUserModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            
+            <form id="editUserForm" onsubmit="handleEditUser(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editUserId" />
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Full Name</label>
+                    <input type="text" id="editUserName" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Email Address</label>
+                    <input type="email" id="editUserEmail" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all" />
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Role</label>
+                    <select id="editUserRole" required class="w-full px-4 py-2.5 rounded-lg bg-white border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 transition-all">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="pt-6 border-t border-slate-200 flex justify-end gap-3">
+                    <button type="button" onclick="closeEditUserModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-all">Cancel</button>
+                    <button type="submit" id="editUserSubmitBtn" class="px-8 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-lg shadow-blue-600/20 hover:shadow-xl active:scale-95">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteUserModal" class="premium-modal hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-[250] flex items-center justify-center p-4">
+        <div class="premium-modal-content bg-white shadow-2xl max-w-md w-full border border-slate-200 rounded-2xl overflow-hidden animate-slide-up">
+            <div class="p-6">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="size-12 rounded-full bg-red-100 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-red-600 text-[28px]">warning</span>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Delete User</h3>
+                        <p class="text-sm text-slate-500">This action cannot be undone</p>
+                    </div>
+                </div>
+                <p class="text-slate-600 mb-6">Are you sure you want to delete <strong id="deleteUserName"></strong>? This will permanently remove their account.</p>
+                
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeDeleteUserModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-all">Cancel</button>
+                    <button type="button" onclick="confirmDeleteUser()" id="deleteUserConfirmBtn" class="px-8 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-lg shadow-red-600/20 hover:shadow-xl active:scale-95">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="profile-dropdown.js"></script>
+    <script src="accounts.js?v=1.2"></script>
+</body>
+</html>

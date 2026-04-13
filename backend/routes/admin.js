@@ -5,6 +5,7 @@ const adminMiddleware = require('../middleware/admin');
 const {
     getAllUsers,
     updateUserRole,
+    updateUser,
     deleteUser,
     getAllCustomers,
     getStats,
@@ -16,6 +17,7 @@ router.use(authMiddleware, adminMiddleware);
 
 router.get('/users', getAllUsers);
 router.post('/create-user', createUser);
+router.put('/users/:id', updateUser);
 router.put('/users/:id/role', updateUserRole);
 router.delete('/users/:id', deleteUser);
 router.get('/customers', getAllCustomers);

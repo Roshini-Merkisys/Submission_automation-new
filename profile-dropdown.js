@@ -509,16 +509,12 @@ function initProfileDropdown() {
         dropdown.classList.remove('open');
     });
 
-    // Add Account — admin only
+    // Add Account — admin only (navigate to accounts page)
     const addAccountBtn = document.getElementById('pdAddAccount');
     if (addAccountBtn) {
-        const modal = buildAddAccountModal();
-        document.body.appendChild(modal);
-        wireAddAccountModal(modal);
-
         addAccountBtn.addEventListener('click', () => {
             dropdown.classList.remove('open');
-            openAddAccountModal();
+            window.location.href = 'accounts.html';
         });
     }
 }

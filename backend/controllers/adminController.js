@@ -191,4 +191,58 @@ const createUser = async (req, res) => {
     }
 };
 
-module.exports = { getAllUsers, updateUserRole, deleteUser, getAllCustomers, getStats, createUser };
+// PUT /api/admin/users/:id
+const updateUser = async (req, res) => {
+    const { id } = req.params;
+    const { name, email, role } = req.body;
+
+    if (!name || !email || !role) {
+        return res.status(400).json({ success: false, message: 'Name, email, and role are required.' });
+    }
+    if (!['admin', 'user'].includes(role)) {
+        return res.status(400).json({ success: false, message: "Role must be 'admin' or 'user'." });
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        return res.status(400).json({ success: false, message: 'Invalid email format.' });
+    }
+
+    try {
+        const [existing] = await db.query('SELECT id, email FROM users WHERE id = ?', [id]);
+        if (existing.length === 0) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+
+        // Check if email is taken by another user
+        if (existing[0].email !== email.toLowerCase()) {
+            const [emailCheck] = await db.query('SELECT id FROM users WHERE email = ? AND id != ?', [email.toLowerCase(), id]);
+            if (emailCheck.length > 0) {
+                return res.status(409).json({ success: false, message: 'Email already in use by another user.' });
+            }
+        }
+
+        // Update user basic info
+        await db.query(
+            'UPDATE users SET name = ?, email = ? WHERE id = ?',
+            [name.trim(), email.toLowerCase(), id]
+        );
+
+        // Update role
+        const [roleRow] = await db.query('SELECT id FROM roles WHERE name = ? LIMIT 1', [role]);
+        if (roleRow.length > 0) {
+            await db.query('DELETE FROM user_roles WHERE user_id = ?', [id]);
+            await db.query('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', [id, roleRow[0].id]);
+        }
+
+        res.json({
+            success: true,
+            message: 'User updated successfully.',
+            user: { id: parseInt(id, 10), name: name.trim(), email: email.toLowerCase(), role },
+        });
+    } catch (err) {
+        console.error('[Admin] updateUser error:', err);
+        res.status(500).json({ success: false, message: 'Failed to update user.' });
+    }
+};
+
+module.exports = { getAllUsers, updateUserRole, deleteUser, getAllCustomers, getStats, createUser, updateUser };
