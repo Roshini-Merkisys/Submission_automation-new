@@ -80,4 +80,33 @@ const deleteClient = async (req, res) => {
     }
 };
 
-module.exports = { getClients, createClient, deleteClient };
+// PUT /api/clients/:id
+const updateClient = async (req, res) => {
+    const { id } = req.params;
+    const { client_name, phone, email, address } = req.body;
+
+    try {
+        const [existing] = await db.query('SELECT id FROM clients WHERE id = ?', [id]);
+        if (existing.length === 0) {
+            return res.status(404).json({ success: false, message: 'Client not found.' });
+        }
+
+        await db.query(
+            'UPDATE clients SET client_name = ?, phone = ?, email = ?, address = ? WHERE id = ?',
+            [client_name, phone, email, address, id]
+        );
+
+        const [updatedClient] = await db.query('SELECT * FROM clients WHERE id = ?', [id]);
+
+        res.json({
+            success: true,
+            message: 'Client updated successfully.',
+            data: updatedClient[0]
+        });
+    } catch (err) {
+        console.error('Update client error:', err);
+        res.status(500).json({ success: false, message: 'Failed to update client.' });
+    }
+};
+
+module.exports = { getClients, createClient, updateClient, deleteClient };
