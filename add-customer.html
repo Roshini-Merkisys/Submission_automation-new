@@ -487,22 +487,21 @@
                                 </div>
                             </div>
 
-                            <!-- Client Name (Read-only) -->
-                            <div class="mb-3">
-                                <label class="form-label" style="font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Client Name</label>
+                            <!-- Client Name -->
+                            <div class="floating-label-group">
+                                <span class="material-symbols-outlined input-icon">business</span>
                                 <input 
                                     type="text" 
-                                    class="form-control bg-light" 
+                                    class="form-control" 
                                     id="clientName" 
                                     name="clientName"
-                                    value="GlobalTech Solutions" 
-                                    readonly
-                                    style="cursor: not-allowed; height: 56px; padding: 0.75rem 1rem; border-radius: 10px; border: 1.5px solid var(--border-color); font-size: 1rem;"
+                                    placeholder=" "
                                 >
-                                <small class="text-muted" style="display: flex; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.8125rem;">
-                                    <span class="material-symbols-outlined" style="font-size: 16px;">lock</span>
+                                <label for="clientName">Client Name</label>
+                                <div class="helper-text" id="clientNameHelper" style="display: none;">
+                                    <span class="material-symbols-outlined">lock</span>
                                     This field is auto-filled and cannot be edited
-                                </small>
+                                </div>
                             </div>
 
                             <!-- Section Divider -->
@@ -583,6 +582,47 @@
     
     <!-- Custom JavaScript -->
     <script>
+        // Store client data globally
+        let prefilledClient = null;
+
+        // Check for prefilled client data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const action = urlParams.get('action');
+            const clientId = urlParams.get('clientId');
+            
+            if (action === 'add' && clientId) {
+                // Get prefilled client data from sessionStorage
+                const prefilledClientData = sessionStorage.getItem('prefilledClient');
+                
+                if (prefilledClientData) {
+                    try {
+                        prefilledClient = JSON.parse(prefilledClientData);
+                        
+                        // Prefill the client name field
+                        const clientNameInput = document.getElementById('clientName');
+                        const clientNameHelper = document.getElementById('clientNameHelper');
+                        
+                        if (clientNameInput && prefilledClient.name) {
+                            clientNameInput.value = prefilledClient.name;
+                            clientNameInput.readOnly = true;
+                            clientNameInput.classList.add('readonly-field');
+                            
+                            // Show helper text
+                            if (clientNameHelper) {
+                                clientNameHelper.style.display = 'flex';
+                            }
+                        }
+                        
+                        // Clear sessionStorage
+                        sessionStorage.removeItem('prefilledClient');
+                    } catch (err) {
+                        console.error('Error parsing prefilled client data:', err);
+                    }
+                }
+            }
+        });
+
         // Form validation and submission
         const form = document.getElementById('addCustomerForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -660,39 +700,33 @@
 
             // Get form data
             const formData = {
-                id: '#C-' + String(Date.now()).slice(-5),
-                customerName: document.getElementById('customerName').value.trim(),
-                clientName: document.getElementById('clientName').value.trim(),
-                purchaseOrder: document.getElementById('purchaseOrder').value.trim() || 'PO-00000',
-                salesOrder: document.getElementById('salesOrder').value.trim() || 'SO-00000',
-                numDocuments: parseInt(document.getElementById('numDocuments').value) || 0,
-                status: 'Pending',
-                files: parseInt(document.getElementById('numDocuments').value) || 0,
-                timestamp: new Date().toLocaleString()
+                customer_name: document.getElementById('customerName').value.trim(),
+                po_number: document.getElementById('purchaseOrder').value.trim() || 'PO-00000',
+                so_number: document.getElementById('salesOrder').value.trim() || 'SO-00000',
+                document_count: parseInt(document.getElementById('numDocuments').value) || 0,
+                status: 'Pending'
             };
+
+            // If client was prefilled, include client_id
+            if (prefilledClient && prefilledClient.id) {
+                formData.client_id = prefilledClient.id;
+            }
 
             // Show loading state
             submitBtn.classList.add('btn-loading');
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span style="opacity: 0;">Saving...</span>';
 
-            // Simulate API call
+            // API call
             setTimeout(async () => {
                 try {
-                    await CustomersAPI.create({
-                        customer_name: formData.customerName,
-                        po_number: formData.purchaseOrder,
-                        so_number: formData.salesOrder,
-                        document_count: formData.numDocuments,
-                        status: 'Pending'
-                    });
+                    await CustomersAPI.create(formData);
 
                     // Show success message
                     showSuccessMessage();
 
                     // Reset form
                     form.reset();
-                    document.getElementById('clientName').value = 'GlobalTech Solutions';
                     inputs.forEach(input => { input.classList.remove('is-invalid', 'is-valid'); });
 
                     // Reset button
@@ -723,6 +757,11 @@
 
         // Cancel button handler
         function handleCancel() {
+            // Check if we came from the clients page
+            const urlParams = new URLSearchParams(window.location.search);
+            const action = urlParams.get('action');
+            const clientId = urlParams.get('clientId');
+            
             const editableInputs = form.querySelectorAll('input:not([readonly])');
             let hasValue = false;
             editableInputs.forEach(input => {
@@ -731,10 +770,20 @@
             
             if (hasValue) {
                 if (confirm('Are you sure you want to cancel? Any unsaved changes will be lost.')) {
-                    window.location.href = 'customers.html';
+                    // Return to clients page if we came from there, otherwise go to customers page
+                    if (action === 'add' && clientId) {
+                        window.location.href = 'clients.html';
+                    } else {
+                        window.location.href = 'customers.html';
+                    }
                 }
             } else {
-                window.location.href = 'customers.html';
+                // Return to clients page if we came from there, otherwise go to customers page
+                if (action === 'add' && clientId) {
+                    window.location.href = 'clients.html';
+                } else {
+                    window.location.href = 'customers.html';
+                }
             }
         }
 
