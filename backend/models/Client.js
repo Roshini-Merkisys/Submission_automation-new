@@ -28,7 +28,6 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         tableName: 'clients',
         timestamps: true,
-        underscored: true,   // maps createdAt→created_at, updatedAt→updated_at
     });
 
     Client.associate = (models) => {
