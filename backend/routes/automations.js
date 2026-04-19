@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { getAutomations, updateAutomation, deleteAutomation, uploadExcel } = require('../controllers/automationController');
+const { getAutomations, updateAutomation, deleteAutomation, uploadExcel, uploadExcelForCustomer } = require('../controllers/automationController');
 const authMiddleware = require('../middleware/auth');
 
 // Store file in memory (buffer) — no disk writes needed
@@ -29,5 +29,6 @@ router.get('/', getAutomations);
 router.put('/:id', updateAutomation);
 router.delete('/:id', deleteAutomation);
 router.post('/upload', upload.single('file'), uploadExcel);
+router.post('/upload-for-customer/:customerId', upload.single('file'), uploadExcelForCustomer);
 
 module.exports = router;
