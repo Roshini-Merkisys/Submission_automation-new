@@ -220,8 +220,8 @@
     </div>
 
     <!-- Upload Documents Modal -->
-    <div id="uploadModal" class="premium-modal hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[250] flex items-center justify-center p-4 modal-backdrop-blur">
-        <div class="premium-modal-content bg-white dark:bg-slate-900 shadow-2xl w-full max-w-[500px] border border-slate-200 dark:border-slate-800 rounded-xl">
+    <div id="uploadModal" class="premium-modal hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[250] flex items-center justify-center p-4 modal-backdrop-blur" data-customer-id="" data-customer-name="">
+        <div class="premium-modal-content bg-white dark:bg-slate-900 shadow-2xl w-full max-w-[520px] border border-slate-200 dark:border-slate-800 rounded-xl">
             <!-- Modal Header -->
             <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -230,16 +230,26 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-white">Upload Excel File</h3>
-                        <p class="text-xs text-slate-500">Import customer data from spreadsheet</p>
+                        <p class="text-xs text-slate-500" id="uploadModalSubtitle">Upload document for this customer</p>
                     </div>
                 </div>
                 <button onclick="closeUploadModal()" class="modal-close-btn p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition-all">
                     <span class="material-symbols-outlined text-[24px]">close</span>
                 </button>
             </div>
+
+            <!-- Customer Context Banner -->
+            <div id="uploadCustomerBanner" class="mx-6 mt-4 px-4 py-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg flex items-center gap-3 hidden">
+                <span class="material-symbols-outlined text-blue-600 text-[20px]">person</span>
+                <div>
+                    <p class="text-xs text-blue-500 font-semibold uppercase tracking-wider">Uploading for</p>
+                    <p class="text-sm font-bold text-blue-800 dark:text-blue-200" id="uploadCustomerNameLabel">-</p>
+                </div>
+                <span class="ml-auto px-2 py-1 bg-amber-100 text-amber-700 text-[10px] font-bold rounded-full uppercase tracking-wider">Pending</span>
+            </div>
             
             <!-- Modal Body -->
-            <div class="px-6 py-6">
+            <div class="px-6 py-5">
                 <!-- Excel Upload Section -->
                 <div class="space-y-2">
                     <div class="relative">
@@ -254,6 +264,7 @@
                         </label>
                     </div>
                 </div>
+                <p class="mt-3 text-xs text-slate-400 text-center">After upload, this record will appear in <strong>Automations</strong> page with status <span class="text-amber-600 font-semibold">Pending</span></p>
             </div>
 
             <!-- Modal Footer -->
@@ -263,7 +274,7 @@
                 </button>
                 <button onclick="handleImport()" class="btn-ripple px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-all shadow-lg shadow-emerald-600/20 hover:scale-105 active:scale-95 flex items-center gap-2 text-sm">
                     <span class="material-symbols-outlined text-[18px]">upload</span>
-                    Import Excel
+                    Upload & Track
                 </button>
             </div>
         </div>
@@ -360,7 +371,7 @@
 
     <script src="api.js"></script>
     <script src="profile-dropdown.js"></script>
-    <script src="script.js?v=2.6"></script>
+    <script src="script.js?v=2.8"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof initCustomersPage === 'function') {
