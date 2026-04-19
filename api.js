@@ -221,7 +221,27 @@ const AutomationsAPI = {
                 method: 'POST',
                 headers: { Authorization: `Bearer ${getToken()}` },
                 body: formData,
-                // Do NOT set Content-Type — browser sets multipart boundary automatically
+            });
+        } catch {
+            throw new Error('Cannot reach the server. Make sure the backend is running.');
+        }
+
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Upload failed.');
+        return data;
+    },
+
+    async uploadExcelForCustomer(customerId, file) {
+        const API_BASE = await getApiBase();
+        const formData = new FormData();
+        formData.append('file', file);
+
+        let response;
+        try {
+            response = await fetch(`${API_BASE}/automations/upload-for-customer/${customerId}`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${getToken()}` },
+                body: formData,
             });
         } catch {
             throw new Error('Cannot reach the server. Make sure the backend is running.');

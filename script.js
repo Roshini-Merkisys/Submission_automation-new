@@ -243,38 +243,6 @@ document.addEventListener('DOMContentLoaded', function () {
         initCharts();
     }
 
-    const customerForm = document.getElementById('customerForm');
-    if (customerForm) {
-        customerForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            const submitBtn = e.target.querySelector('button[type="submit"]');
-            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving...'; }
-
-            try {
-                const payload = {
-                    customer_name: document.getElementById('clientName').value,
-                    po_number: document.getElementById('purchaseOrder').value || 'PO-00000',
-                    so_number: document.getElementById('salesOrder').value || 'SO-00000',
-                    document_count: parseInt(document.getElementById('numDocuments').value) || 0,
-                    status: 'Pending'
-                };
-
-                await CustomersAPI.create(payload);
-                closeCustomerModal();
-                showToast('Customer added successfully!');
-                fetchAndRenderCustomers(1);
-                e.target.reset();
-            } catch (err) {
-                showToast(err.message || 'Failed to add customer', 'error');
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Add Customer';
-                }
-            }
-        });
-    }
-
     // Close modal on outside click
     const customerModalElement = document.getElementById('customerModal');
     if (customerModalElement) {
@@ -597,48 +565,9 @@ const dummyCompanies = ["Acme Corp", "Globex Corporation", "Soylent Corp", "Init
 const dummyStatuses = ["Approve", "In progress", "Pending"];
 const dummyTags = ["Enterprise", "Mid-Market", "High Value", "Strategic"];
 
-// Generate Dummy Data
+// Generate Dummy Data removed (Only real API data will be used)
 function generateDummyData() {
-    // Generate 50 Customers
-    for (let i = 1; i <= 50; i++) {
-        const name = dummyNames[Math.floor(Math.random() * dummyNames.length)] + " " + String(i);
-        const status = dummyStatuses[Math.floor(Math.random() * dummyStatuses.length)];
-        const numDocs = Math.floor(Math.random() * 10) + 1; // Random number between 1 and 10
-        allCustomers.push({
-            id: `#C-10${50 + i}`,
-            name: name,
-            email: name.toLowerCase().replace(" ", ".") + "@example.com",
-            phone: `+1 (${Math.floor(Math.random() * 900) + 100}) 555-${Math.floor(Math.random() * 9000) + 1000}`,
-            purchaseOrder: `PO-10${20 + i}`,
-            salesOrder: `SO-20${24 + i}`,
-            numDocuments: numDocs,
-            files: numDocs,
-            docs: i % 3 === 0 ? ["PDF", "XLS", "DOC"] : i % 2 === 0 ? ["PDF"] : ["XLS"],
-            createdDate: new Date(Date.now() - Math.floor(Math.random() * 10000000000)).toLocaleDateString(),
-            status: status
-        });
-    }
-
-    // Generate 50 Automations with new fields
-    const documentTitles = ["Technical Specification", "User Manual", "Installation Guide", "Product Datasheet", "Safety Instructions", "Maintenance Guide", "Quick Start Guide", "API Documentation", "Design Blueprint", "Quality Report"];
-    const revisions = ["Revision 0", "Revision 1", "Revision 2", "Revision 3", "Revision A", "Revision B"];
-    const autoStatuses = ["Automated", "Pending", "Failed"];
-
-    for (let i = 1; i <= 50; i++) {
-        const name = dummyNames[Math.floor(Math.random() * dummyNames.length)];
-        // Generate alphanumeric customer document (e.g., CD-A1B2C3)
-        const customerDoc = `CD-${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}${String.fromCharCode(65 + Math.floor(Math.random() * 26))}${Math.floor(Math.random() * 10)}`;
-
-        allAutomations.push({
-            excelId: `EXL-${1000 + i}`,
-            name: name,
-            customerDocument: customerDoc,
-            clientDocument: 'WPC', // Constant value
-            documentTitle: documentTitles[Math.floor(Math.random() * documentTitles.length)],
-            revision: revisions[Math.floor(Math.random() * revisions.length)],
-            status: autoStatuses[Math.floor(Math.random() * autoStatuses.length)]
-        });
-    }
+    console.log("Dummy data generation disabled to enforce strict database usage.");
 }
 
 // Customers Page Initialization — API-backed
@@ -1016,13 +945,13 @@ async function fetchAndRenderAutomations(page = 1) {
         // Map API fields to the shape renderAutomationTable expects
         allAutomations = result.data.map(r => ({
             excelId: r.excel_id,
-            name: r.client_name || '',
+            name: r.customer_name || '',
             customerDocument: r.customer_document || '',
-            clientDocument: r.client_document || 'WPC',
+            clientDocument: r.client_document || '',
             documentTitle: r.document_title || '',
             revision: r.revision || '',
             status: r.status,
-            _dbId: r.id  // keep DB id for update/delete
+            _dbId: r.id
         }));
 
         filteredAutomations = allAutomations;
@@ -1168,26 +1097,29 @@ function renderAutomationTable() {
     const pageData = filteredAutomations.slice(start, end);
 
     if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-12 text-center text-slate-500">No records found matching your criteria</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-12 text-center text-slate-500">No automation records available. Upload a document to begin.</td></tr>`;
+        updateAutomationPaginationUI();
+        return;
     }
 
     pageData.forEach(item => {
         let statusClass = 'bg-slate-100 text-slate-600';
-        if (item.status === 'Automated') statusClass = 'badge-active text-emerald-600';
-        if (item.status === 'Pending') statusClass = 'badge-pending text-amber-600';
-        if (item.status === 'Failed') statusClass = 'badge-inactive text-red-600';
+        let statusLabel = item.status;
+        if (item.status === 'Automated') { statusClass = 'badge-active text-emerald-600'; statusLabel = 'Done'; }
+        if (item.status === 'Pending')   { statusClass = 'badge-pending text-amber-600'; }
+        if (item.status === 'Failed')    { statusClass = 'badge-inactive text-red-600'; }
 
         const row = document.createElement('tr');
         row.className = 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-colors group';
         row.innerHTML = `
             <td class="px-6 py-4">
-                <input type="checkbox" class="excel-row-checkbox w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary focus:ring-2 cursor-pointer" onchange="updateSelectAllCheckbox()">
+                <input type="checkbox" value="${item._dbId}" data-revision="${item.revision || ''}" class="excel-row-checkbox w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary focus:ring-2 cursor-pointer" onchange="updateSelectAllCheckbox()">
             </td>
             <td class="px-6 py-4 text-sm text-slate-500 font-medium">${item.excelId}</td>
             <td class="px-6 py-4 text-sm font-bold text-slate-900 dark:text-white">${item.name}</td>
             <td class="px-6 py-4 text-sm text-slate-500 font-mono">${item.customerDocument || '-'}</td>
             <td class="px-6 py-4 text-sm">
-                <span class="px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-md font-semibold text-xs">${item.clientDocument || 'WPC'}</span>
+                <span class="px-2 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-md font-semibold text-xs">${item.clientDocument || '-'}</span>
             </td>
             <td class="px-6 py-4 text-sm text-slate-600 dark:text-slate-300">${item.documentTitle || '-'}</td>
             <td class="px-6 py-4 text-sm">
@@ -1195,7 +1127,7 @@ function renderAutomationTable() {
             </td>
             <td class="px-6 py-4">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass} uppercase tracking-wider">
-                    ${item.status}
+                    ${statusLabel}
                 </span>
             </td>
             <td class="px-6 py-4 text-right">
@@ -1289,14 +1221,56 @@ function closeAutomationModal() {
     }
 }
 
-function confirmAutomation() {
-    const revision = document.getElementById('automationRevision').value;
+async function confirmAutomation() {
+    const checkboxes = document.querySelectorAll('.excel-row-checkbox:checked');
+    if (checkboxes.length === 0) return;
+
+    let targetRevision = document.getElementById('automationRevision').value;
+
     closeAutomationModal();
+    
+    // Create an overlay toast logic for performing backend operations
+    showToast('Automating records... Please wait.', 'success');
+
+    let successCount = 0;
+    
+    for (const checkbox of checkboxes) {
+        const id = checkbox.value;
+        const currentRevStr = checkbox.dataset.revision || '';
+        
+        let newRevision = targetRevision;
+        if (targetRevision === 'Auto-increment') {
+            // If revision is null/empty → set to 1, else increment
+            let revNum = 0;
+            const match = currentRevStr.match(/\d+/);
+            if (match) revNum = parseInt(match[0], 10);
+            newRevision = `Revision ${revNum + 1}`;
+        } else if (targetRevision === 'Other') {
+            const otherVal = document.getElementById('otherRevisionInput').value;
+            newRevision = otherVal ? otherVal : (currentRevStr || 'Revision 1');
+        }
+
+        try {
+            await AutomationsAPI.update(id, {
+                revision: newRevision,
+                status: 'Pending'
+            });
+            successCount++;
+        } catch (e) {
+            console.error('Failed to automate:', id, e);
+        }
+    }
+
     showCustomModal({
         title: 'Action Completed',
-        message: 'Automation completed successfully.',
+        message: `Successfully automated ${successCount} record(s).`,
         type: 'success',
-        confirmText: 'OK'
+        confirmText: 'OK',
+        onConfirm: () => {
+            if (typeof fetchAndRenderAutomations === 'function') {
+                fetchAndRenderAutomations(_automationServerPagination?.page || 1);
+            }
+        }
     });
 }
 
@@ -1339,6 +1313,25 @@ function openUploadModal(id) {
 
     const modal = document.getElementById('uploadModal');
     if (modal) {
+        // Attach the customer id to the modal element
+        modal.dataset.customerId = id || '';
+
+        // Populate customer name banner
+        const customer = allCustomers.find(c => c.id === parseInt(id, 10) || c.id === id);
+        const banner = document.getElementById('uploadCustomerBanner');
+        const nameLabel = document.getElementById('uploadCustomerNameLabel');
+        const subtitle = document.getElementById('uploadModalSubtitle');
+
+        if (customer && banner && nameLabel) {
+            nameLabel.textContent = customer.name || customer.clientName || 'Unknown Customer';
+            modal.dataset.customerName = customer.name || customer.clientName || '';
+            banner.classList.remove('hidden');
+            if (subtitle) subtitle.textContent = 'Document will be tracked in Automations';
+        } else {
+            if (banner) banner.classList.add('hidden');
+            if (subtitle) subtitle.textContent = 'Upload document for this customer';
+        }
+
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
 
@@ -1580,17 +1573,33 @@ async function handleImport() {
     }
 
     try {
-        const result = await AutomationsAPI.uploadExcel(excelFile);
+        const modal = document.getElementById('uploadModal');
+        const customerId = modal?.dataset?.customerId;
+        const customerName = modal?.dataset?.customerName || 'Customer';
+
+        console.log('[handleImport] customerId:', customerId, 'customerName:', customerName);
+
+        let result;
+        if (customerId) {
+            result = await AutomationsAPI.uploadExcelForCustomer(customerId, excelFile);
+        } else {
+            result = await AutomationsAPI.uploadExcel(excelFile);
+        }
+
+        console.log('[handleImport] result:', result);
+
         closeUploadModal();
 
         showCustomModal({
-            title: 'Import Complete',
-            message: `${result.inserted} records imported successfully.${result.skipped > 0 ? ` ${result.skipped} skipped.` : ''}`,
+            title: '\u2705 Upload Successful',
+            message: `${result.inserted} record(s) uploaded for <strong>${result.customerName || customerName}</strong>.<br><br>` +
+                     `Status set to <span style="color:#d97706;font-weight:700;">Pending</span>.<br>` +
+                     `<a href="automations.html" style="color:#2563eb;font-weight:600;text-decoration:underline;">View in Automations →</a>`,
             type: 'success',
             confirmText: 'OK'
         });
 
-        // Refresh automation table if on that page
+        // Refresh automation table if currently on that page
         if (document.getElementById('automationTableBody')) {
             fetchAndRenderAutomations(1);
         }
@@ -1599,7 +1608,7 @@ async function handleImport() {
     } finally {
         if (importBtn) {
             importBtn.disabled = false;
-            importBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">upload</span> Import Excel';
+            importBtn.innerHTML = '<span class="material-symbols-outlined text-[18px]">upload</span> Upload & Track';
         }
     }
 }
@@ -1758,9 +1767,6 @@ async function loadCustomers() {
 
 // Function to load automations on dashboard
 async function loadDashboardAutomations() {
-    // Generate dummy data if not already present
-    if (allAutomations.length === 0) generateDummyData();
-
     const tbody = document.getElementById('dashboardAutomationBody');
     if (!tbody) return;
 
@@ -1775,10 +1781,26 @@ async function loadDashboardAutomations() {
             <td class="px-6 py-4"><div class="skeleton-box w-8 ml-auto"></div></td>
         </tr>
     `;
-    await new Promise(resolve => setTimeout(resolve, 600));
 
-    // Render recent automations (max 6)
-    searchAutomationRecords();
+    try {
+        const result = await AutomationsAPI.getAll({ page: 1, limit: 6 });
+        if (!result || !result.success) throw new Error('Failed to load dashboard automations');
+        
+        allAutomations = result.data.map(r => ({
+            excelId: r.excel_id,
+            name: r.customer_name || '',
+            ...r
+        }));
+        
+        if (allAutomations.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-slate-500">No automation records available. Upload a document to begin.</td></tr>`;
+            return;
+        }
+
+        searchAutomationRecords();
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-red-500 text-sm">Failed to load automations</td></tr>`;
+    }
 }
 
 // --- HELPER UI FUNCTIONS ---
