@@ -48,11 +48,10 @@ const getAutomations = async (req, res) => {
             ? 'WHERE ' + whereClauses.join(' AND ')
             : '';
 
-        // ── Count total matching rows ─────────────────────────────────────────
         const [countRows] = await db.query(
             `SELECT COUNT(*) AS total
              FROM automations a
-             LEFT JOIN customers c ON c.id = a.customer_id
+             INNER JOIN customers c ON c.id = a.customer_id
              ${whereSQL}`,
             params
         );
@@ -68,13 +67,13 @@ const getAutomations = async (req, res) => {
                 a.document_title,
                 a.revision,
                 a.status,
-                a.created_at,
-                a.updated_at,
+                a.createdAt AS created_at,
+                a.updatedAt AS updated_at,
                 c.customer_name
              FROM automations a
-             LEFT JOIN customers c ON c.id = a.customer_id
+             INNER JOIN customers c ON c.id = a.customer_id
              ${whereSQL}
-             ORDER BY a.created_at DESC
+             ORDER BY a.createdAt DESC
              LIMIT ? OFFSET ?`,
             [...params, limitNum, offset]
         );
@@ -83,7 +82,7 @@ const getAutomations = async (req, res) => {
         const [clientNames] = await db.query(
             `SELECT DISTINCT c.customer_name
              FROM automations a
-             JOIN customers c ON c.id = a.customer_id
+             INNER JOIN customers c ON c.id = a.customer_id
              WHERE c.customer_name IS NOT NULL
              ORDER BY c.customer_name`
         );
@@ -108,28 +107,46 @@ const getAutomations = async (req, res) => {
 // PUT /api/automations/:id
 const updateAutomation = async (req, res) => {
     const { id } = req.params;
-    const { client_name, customer_document, client_document, document_title, revision, status } = req.body;
+    const { customer_document, client_document, document_title, revision, status } = req.body;
 
     try {
-        const [existing] = await db.query('SELECT id FROM automations WHERE id = ?', [id]);
+        const [existing] = await db.query('SELECT id, revision FROM automations WHERE id = ?', [id]);
         if (existing.length === 0) {
             return res.status(404).json({ success: false, message: 'Automation record not found.' });
         }
 
-        await db.query(
-            `UPDATE automations SET
-        client_name = COALESCE(?, client_name),
-        customer_document = COALESCE(?, customer_document),
-        client_document = COALESCE(?, client_document),
-        document_title = COALESCE(?, document_title),
-        revision = COALESCE(?, revision),
-        status = COALESCE(?, status)
-       WHERE id = ?`,
-            [client_name || null, customer_document || null, client_document || null,
-            document_title || null, revision || null, status || null, id]
-        );
+        // Build update fields — only include what was explicitly sent
+        const fields = [];
+        const values = [];
 
-        const [updated] = await db.query('SELECT * FROM automations WHERE id = ?', [id]);
+        if (customer_document !== undefined) { fields.push('customer_document = ?'); values.push(customer_document || null); }
+        if (client_document !== undefined)   { fields.push('client_document = ?');   values.push(client_document || null); }
+        if (document_title !== undefined)    { fields.push('document_title = ?');    values.push(document_title || null); }
+
+        // Revision: if sent, use it directly (frontend handles null→1 / increment logic)
+        if (revision !== undefined) {
+            fields.push('revision = ?');
+            values.push(revision || null);
+        }
+
+        // Status: only allow valid ENUM values; never accept arbitrary strings
+        if (status !== undefined && VALID_STATUSES.has(status)) {
+            fields.push('status = ?');
+            values.push(status);
+        }
+
+        if (fields.length === 0) {
+            return res.status(400).json({ success: false, message: 'No valid fields to update.' });
+        }
+
+        values.push(id);
+        await db.query(`UPDATE automations SET ${fields.join(', ')} WHERE id = ?`, values);
+
+        const [updated] = await db.query(
+            `SELECT a.*, c.customer_name FROM automations a
+             LEFT JOIN customers c ON c.id = a.customer_id
+             WHERE a.id = ?`, [id]
+        );
         res.json({ success: true, message: 'Record updated successfully.', data: updated[0] });
     } catch (err) {
         console.error('Update automation error:', err);
@@ -155,12 +172,13 @@ const deleteAutomation = async (req, res) => {
     }
 };
 
-// POST /api/automations/upload  — Excel import
+// POST /api/automations/upload  — Generic Excel import (not linked to a specific customer)
 const uploadExcel = async (req, res) => {
     if (!req.file) {
         return res.status(400).json({ success: false, message: 'No file uploaded.' });
     }
 
+    let connection;
     try {
         const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
         const sheetName = workbook.SheetNames[0];
@@ -171,35 +189,61 @@ const uploadExcel = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Excel file is empty.' });
         }
 
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
         let inserted = 0;
         let skipped = 0;
         const errors = [];
 
         for (const row of rows) {
-            // Support flexible column names (case-insensitive)
-            const excelId = row['Excel ID'] || row['excel_id'] || row['ExcelID'] || `EXL-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+            const excelId = row['Excel ID'] || row['excel_id'] || row['ExcelID'];
+            if (!excelId) {
+                skipped++;
+                errors.push('Skipped row: Missing unique Excel ID.');
+                continue;
+            }
+
             const clientName = row['Client Name'] || row['client_name'] || row['Name'] || '';
             const customerDoc = row['Customer Document'] || row['customer_document'] || '';
-            const clientDoc = row['Client Document'] || row['client_document'] || 'WPC';
+            const clientDoc = row['Client Document'] || row['client_document'] || '';
             const docTitle = row['Document Title'] || row['document_title'] || '';
-            const revision = row['Revision'] || row['revision'] || 'Revision 0';
+            
+            // Revisions come from excel or stay null until automated
+            const revision = row['Revision'] || row['revision'] || null;
             const status = row['Status'] || row['status'] || 'Pending';
 
-            // Validate status value
             const validStatuses = ['Automated', 'Pending', 'Failed'];
             const normalizedStatus = validStatuses.includes(status) ? status : 'Pending';
 
+            // Check if record already exists to explicitly prevent duplication
+            const [existing] = await connection.query('SELECT 1 FROM automations WHERE excel_id = ?', [String(excelId)]);
+            if (existing.length > 0) {
+                skipped++;
+                continue; // Skip insertion if already exists based on explicit constraint
+            }
+
+            // Try to resolve customer_id from client name — skip row if unresolvable
+            let customerId = null;
+            if (clientName) {
+                const [custRows] = await connection.query(
+                    'SELECT id FROM customers WHERE customer_name = ? LIMIT 1',
+                    [clientName]
+                );
+                if (custRows.length > 0) customerId = custRows[0].id;
+            }
+
+            if (!customerId) {
+                skipped++;
+                errors.push(`Row "${excelId}": Could not resolve customer — skipped.`);
+                continue;
+            }
+
             try {
-                await db.query(
-                    `INSERT INTO automations (excel_id, client_name, customer_document, client_document, document_title, revision, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON DUPLICATE KEY UPDATE
-             client_name = VALUES(client_name),
-             customer_document = VALUES(customer_document),
-             document_title = VALUES(document_title),
-             revision = VALUES(revision),
-             status = VALUES(status)`,
-                    [String(excelId), clientName, customerDoc, clientDoc, docTitle, revision, normalizedStatus]
+                await connection.query(
+                    `INSERT INTO automations (excel_id, customer_id, customer_document, client_document, document_title, revision, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                    [String(excelId), customerId, customerDoc, clientDoc, docTitle, revision, normalizedStatus]
                 );
                 inserted++;
             } catch (rowErr) {
@@ -208,17 +252,94 @@ const uploadExcel = async (req, res) => {
             }
         }
 
+        await connection.commit();
+
         res.json({
             success: true,
             message: `Import complete. ${inserted} records processed, ${skipped} skipped.`,
             inserted,
             skipped,
-            errors: errors.slice(0, 10) // Return first 10 errors max
-        });
-    } catch (err) {
+            errors: errors.slice(0, 10)
+        });    } catch (err) {
+        if (connection) await connection.rollback();
         console.error('Excel upload error:', err);
         res.status(500).json({ success: false, message: 'Failed to process Excel file.' });
+    } finally {
+        if (connection) connection.release();
     }
 };
 
-module.exports = { getAutomations, updateAutomation, deleteAutomation, uploadExcel };
+// POST /api/automations/upload-for-customer/:customerId  — Upload linked to a specific customer
+const uploadExcelForCustomer = async (req, res) => {
+    const { customerId } = req.params;
+
+    if (!req.file) {
+        return res.status(400).json({ success: false, message: 'No file uploaded.' });
+    }
+
+    let connection;
+    try {
+        // Validate customer exists
+        const [custRows] = await db.query('SELECT id, customer_name FROM customers WHERE id = ?', [customerId]);
+        if (custRows.length === 0) {
+            return res.status(404).json({ success: false, message: 'Customer not found.' });
+        }
+        const customerName = custRows[0].customer_name;
+        const customerDoc = custRows[0].po_number || '';
+
+        const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const rows = xlsx.utils.sheet_to_json(sheet, { defval: '' });
+
+        if (rows.length === 0) {
+            return res.status(400).json({ success: false, message: 'Excel file is empty.' });
+        }
+
+        // One record per file — use filename + customerId as stable unique key
+        const fileName = req.file.originalname.replace(/\.[^/.]+$/, '').replace(/\s+/g, '-').toLowerCase();
+        const excelId = `${fileName}_C${customerId}`;
+
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        // Check for duplicate
+        const [existing] = await connection.query('SELECT 1 FROM automations WHERE excel_id = ?', [excelId]);
+        if (existing.length > 0) {
+            await connection.rollback();
+            return res.json({
+                success: false,
+                message: 'File already processed — this file has already been uploaded for this customer.',
+                inserted: 0,
+                skipped: 1,
+            });
+        }
+
+        // Use the file name (without extension) as the document title
+        const docTitle = req.file.originalname.replace(/\.[^/.]+$/, '');
+
+        await connection.query(
+                    `INSERT INTO automations (excel_id, customer_id, customer_document, document_title, revision, status)
+                     VALUES (?, ?, ?, ?, NULL, 'Pending')`,
+                    [excelId, customerId, customerDoc, docTitle]
+                );
+
+        await connection.commit();
+
+        res.json({
+            success: true,
+            message: `Upload complete for ${customerName}. Document tracked with status Pending.`,
+            customerName,
+            inserted: 1,
+            skipped: 0,
+        });
+    } catch (err) {
+        if (connection) await connection.rollback();
+        console.error('uploadExcelForCustomer error:', err);
+        res.status(500).json({ success: false, message: 'Failed to process Excel file.' });
+    } finally {
+        if (connection) connection.release();
+    }
+};
+
+module.exports = { getAutomations, updateAutomation, deleteAutomation, uploadExcel, uploadExcelForCustomer };

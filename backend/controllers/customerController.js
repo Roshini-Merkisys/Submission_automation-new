@@ -2,6 +2,7 @@
 
 const { Customer, Client } = require('../models');
 const { Op } = require('sequelize');
+const db = require('../config/db');
 
 // ── Shared include for client association ─────────────────────────────────────
 const CLIENT_INCLUDE = {
@@ -25,44 +26,62 @@ const getAllCustomers = async (req, res) => {
         const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
         const offset = (pageNum - 1) * limitNum;
 
-        // Build where clause
-        const where = {};
+        const whereClauses = ['c.is_deleted = 0'];
+        const params = [];
 
         if (search.trim()) {
-            where[Op.or] = [
-                { customer_name: { [Op.like]: `%${search.trim()}%` } },
-                { po_number: { [Op.like]: `%${search.trim()}%` } },
-                { so_number: { [Op.like]: `%${search.trim()}%` } },
-            ];
+            whereClauses.push('(c.customer_name LIKE ? OR c.po_number LIKE ? OR c.so_number LIKE ?)');
+            const like = `%${search.trim()}%`;
+            params.push(like, like, like);
         }
 
         if (status && status !== 'All') {
-            where.status = status;
+            whereClauses.push('c.status = ?');
+            params.push(status);
         }
 
-        // Exclude soft-deleted rows only if the column exists
-        const tableDesc = await Customer.sequelize.getQueryInterface().describeTable('customers').catch(() => ({}));
-        if (tableDesc.is_deleted) {
-            where.is_deleted = false;
-        }
+        const whereSQL = 'WHERE ' + whereClauses.join(' AND ');
 
-        const { count, rows } = await Customer.findAndCountAll({
-            where,
-            include: [CLIENT_INCLUDE],
-            order: [['createdAt', 'DESC']],
-            limit: limitNum,
-            offset,
-            distinct: true,
-        });
+        const [[{ total }]] = await db.query(
+            `SELECT COUNT(*) AS total FROM customers c ${whereSQL}`, params
+        );
+
+        const [rows] = await db.query(
+            `SELECT
+                c.id, c.customer_name, c.po_number, c.so_number,
+                c.status, c.is_active, c.createdAt, c.updatedAt,
+                cl.id AS client_id, cl.client_name,
+                (SELECT COUNT(*) FROM automations a WHERE a.customer_id = c.id) AS document_count
+             FROM customers c
+             LEFT JOIN clients cl ON cl.id = c.client_id
+             ${whereSQL}
+             ORDER BY c.createdAt DESC
+             LIMIT ? OFFSET ?`,
+            [...params, limitNum, offset]
+        );
+
+        // Shape to match what frontend expects
+        const data = rows.map(r => ({
+            id: r.id,
+            customer_name: r.customer_name,
+            po_number: r.po_number,
+            so_number: r.so_number,
+            document_count: r.document_count,
+            status: r.status,
+            is_active: r.is_active,
+            createdAt: r.createdAt,
+            updatedAt: r.updatedAt,
+            client: r.client_id ? { id: r.client_id, client_name: r.client_name } : null,
+        }));
 
         return res.json({
             success: true,
-            data: rows,
+            data,
             pagination: {
-                total: count,
+                total,
                 page: pageNum,
                 limit: limitNum,
-                totalPages: Math.ceil(count / limitNum),
+                totalPages: Math.ceil(total / limitNum),
             },
         });
     } catch (err) {
@@ -97,12 +116,22 @@ const createCustomer = async (req, res) => {
         const {
             customer_name,
             client_id,
-            client_name,   // optional: modal sends name string, we resolve to ID
+            client_name,
             po_number,
             so_number,
             document_count,
             status,
         } = req.body;
+
+        if (!customer_name || !customer_name.trim()) {
+            return res.status(400).json({ success: false, message: 'Customer name is required.' });
+        }
+
+        // Prevent duplicate customer names
+        const existing = await Customer.findOne({ where: { customer_name: customer_name.trim() } });
+        if (existing) {
+            return res.status(409).json({ success: false, message: `Customer "${customer_name.trim()}" already exists.` });
+        }
 
         let resolvedClientId = null;
 

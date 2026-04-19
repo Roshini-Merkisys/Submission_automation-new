@@ -19,7 +19,7 @@ const getClients = async (req, res) => {
         const total = countRows[0].total;
 
         const [rows] = await db.query(
-            `SELECT * FROM clients ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+            `SELECT * FROM clients ${where} ORDER BY createdAt DESC LIMIT ? OFFSET ?`,
             [...params, parseInt(limit), offset]
         );
 
